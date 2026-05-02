@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MediBook Plus - Your full-stack medical portal for easy appointment booking and doctor management.">
+    <meta name="keywords" content="medical, appointment, hospital, doctor, healthcare, MediBook">
+    <meta property="og:title" content="MediBook - Full Stack Medical Portal">
+    <meta property="og:description" content="Manage your medical appointments and staff with ease using MediBook Plus.">
+    <meta property="og:type" content="website">
+    <title>MediBook | Tirupati's Premium Healthcare Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet Maps -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <!-- HTML to PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .emergency-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            background: var(--error);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: 0 8px 32px rgba(239, 68, 68, 0.4);
+            cursor: pointer;
+            z-index: 9999;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: pulse 2s infinite;
+        }
+        .emergency-btn:hover { transform: scale(1.1) rotate(15deg); }
+        .emergency-tooltip {
+            position: absolute;
+            right: 85px;
+            background: white;
+            color: var(--text-dark);
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            font-size: 0.9rem;
+            font-weight: 700;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        .emergency-btn:hover .emergency-tooltip { opacity: 1; visibility: visible; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* Scroll Progress Bar */
+        #scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), #60a5fa, #10b981);
+            width: 0%;
+            z-index: 99999;
+            transition: width 0.1s linear;
+        }
+
+        /* Stats Strip */
+        .stats-strip {
+            background: white;
+            border-bottom: 1px solid var(--border-color);
+            padding: 30px 0;
+        }
+        .stats-strip-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+        }
+        .stat-block {
+            text-align: center;
+            padding: 20px;
+            border-right: 1px solid var(--border-color);
+        }
+        .stat-block:last-child { border-right: none; }
+        .stat-num {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: block;
+            line-height: 1;
+            margin-bottom: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Availability badge on doctor cards */
+        .avail-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.72rem;
+            color: var(--success);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        @keyframes skeleton-loading {
+            0% { background-position: 100% 50%; }
+            100% { background-position: 0 50%; }
+        }
+        .skeleton {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 400% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 12px;
+        }
+    </style>
+    <style>
+        body.dark-theme {
+            --bg-light: #0f172a;
+            --text-dark: #f8fafc;
+            --text-light: #94a3b8;
+            --glass: rgba(15, 23, 42, 0.8);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --error: #ef4444;
+            --bg-light: #f8fafc;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+            --glass: rgba(255, 255, 255, 0.8);
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --warning: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* Premium Navbar */
+        nav {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .nav-search {
+            flex: 0 1 400px;
+            position: relative;
+            margin: 0 2rem;
+        }
+
+        .nav-search input {
+            width: 100%;
+            padding: 10px 40px 10px 45px;
+            border: 1px solid #e2e8f0;
+            border-radius: 50px;
+            background: #f1f5f9;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .nav-search input:focus {
+            outline: none;
+            background: white;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .nav-search i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+        }
+
+        .nav-search .mic-btn {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            padding: 2px;
+            transition: color 0.2s;
+        }
+        .nav-search .mic-btn:hover { color: var(--primary); }
+
+        /* Cart Badge */
+        .cart-badge-wrap { position: relative; }
+        .cart-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--error);
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 800;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            display: none;
+        }
+
+        /* Back To Top */
+        #back-to-top {
+            position: fixed;
+            bottom: 110px;
+            right: 30px;
+            width: 48px;
+            height: 48px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 20px rgba(37,99,235,0.3);
+            z-index: 9990;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #back-to-top.visible { opacity: 1; transform: translateY(0); }
+        #back-to-top:hover { transform: translateY(-4px) scale(1.05); }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-dark);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: var(--primary);
+        }
+
+        /* Tab System */
+        .tab-btn { background: none; border: none; padding: 10px 0; font-weight: 700; color: var(--text-light); cursor: pointer; position: relative; }
+        .tab-btn.active { color: var(--primary); }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background: var(--primary); }
+
+        .nav-btn.active {
+            color: var(--primary);
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        /* Hero Section - Upgraded Liquid Wave Animation */
+        .hero {
+            position: relative;
+            padding: 120px 20px;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            text-align: center;
+            overflow: hidden;
+        }
+        .wave-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            line-height: 0;
+            z-index: 0;
+        }
+        .hero-shape {
+            position: absolute;
+            background: linear-gradient(135deg, rgba(37,99,235,0.05), rgba(16,185,129,0.05));
+            border-radius: 43% 57% 50% 50% / 30% 30% 70% 70%;
+            animation: shapeMorph 15s linear infinite;
+            z-index: 0;
+        }
+        .shape1 { width: 500px; height: 500px; top: -100px; right: -150px; }
+        .shape2 { width: 400px; height: 400px; bottom: -100px; left: -100px; animation-duration: 20s; animation-direction: reverse; }
+        @keyframes shapeMorph {
+            0% { border-radius: 43% 57% 50% 50% / 30% 30% 70% 70%; transform: rotate(0deg) scale(1); }
+            33% { border-radius: 70% 30% 50% 50% / 50% 50% 50% 50%; transform: rotate(120deg) scale(1.1); }
+            66% { border-radius: 30% 70% 70% 30% / 50% 50% 50% 50%; transform: rotate(240deg) scale(0.9); }
+            100% { border-radius: 43% 57% 50% 50% / 30% 30% 70% 70%; transform: rotate(360deg) scale(1); }
+        }
+        /* Floating medical icons in hero */
+        .hero-float-icon {
+            position: absolute;
+            font-size: 1.8rem;
+            opacity: 0.12;
+            animation: heroIconFloat 6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes heroIconFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50%  { transform: translateY(-18px) rotate(8deg); }
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            margin-bottom: 24px;
+            letter-spacing: -0.025em;
+            color: #0f172a;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 span {
+            color: var(--primary);
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-light);
+            max-width: 700px;
+            margin: 0 auto 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-btns {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text-dark);
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        /* Container & Grid */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 60px 24px;
+        }
+
+        .section {
+            display: none;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .section-header h2 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 12px;
+        }
+
+        .section-header p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        /* Modern Grid Layouts */
+        .grid-departments {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 60px;
+        }
+
+        /* Department Cards - vibrant gradient colors */
+        .dept-card {
+            padding: 32px;
+            border-radius: 20px;
+            border: none;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+            color: white;
+        }
+        .dept-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.08);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .dept-card:hover::before { opacity: 1; }
+        .dept-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
+        .dept-card:nth-child(1) { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .dept-card:nth-child(2) { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+        .dept-card:nth-child(3) { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .dept-card:nth-child(4) { background: linear-gradient(135deg, #10b981, #059669); }
+        .dept-card:nth-child(5) { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+        .dept-card:nth-child(6) { background: linear-gradient(135deg, #ec4899, #db2777); }
+        .dept-card h3 { color: white; font-size: 1.15rem; margin-bottom: 8px; }
+        .dept-card p  { color: rgba(255,255,255,0.85); font-size: 0.88rem; line-height: 1.6; }
+        .dept-icon {
+            width: 56px; height: 56px;
+            background: rgba(255,255,255,0.2); backdrop-filter: blur(6px);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; margin-bottom: 20px;
+        }
+
+        /* Amazon-style Product Grid (Doctors & Pharmacy) */
+        .grid-products {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 24px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .product-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border-color: #cbd5e1;
+        }
+
+        .product-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #f1f5f9;
+        }
+
+        .product-content {
+            padding: 16px;
+        }
+
+        .product-tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .product-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+
+        .product-rating {
+            color: #fbbf24;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .product-price {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 16px;
+        }
+
+        /* Forms & Interactive UI */
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid #f1f5f9;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.2s;
+            background: #f8fafc;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        /* Footer */
+        footer {
+            background: #0f172a;
+            color: white;
+            padding: 80px 24px 40px;
+            margin-top: 100px;
+        }
+
+        .footer-grid {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 48px;
+            margin-bottom: 60px;
+        }
+
+        .footer-logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 24px;
+        }
+
+        .footer-links h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .footer-links ul {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 12px;
+        }
+
+        .footer-links a {
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: white;
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 40px;
+            border-top: 1px solid #1e293b;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        /* Newsletter */
+        .newsletter-box {
+            background: linear-gradient(135deg, #1e40af, #2563eb);
+            border-radius: 20px;
+            padding: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 30px;
+            margin-bottom: 60px;
+            flex-wrap: wrap;
+        }
+        .newsletter-box h3 { color: white; font-size: 1.4rem; margin-bottom: 5px; }
+        .newsletter-box p { color: rgba(255,255,255,0.7); font-size: 0.9rem; }
+        .newsletter-form { display: flex; gap: 10px; flex-wrap: wrap; }
+        .newsletter-form input {
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: none;
+            font-size: 0.9rem;
+            min-width: 260px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+        .newsletter-form input::placeholder { color: rgba(255,255,255,0.6); }
+        .newsletter-form input:focus { outline: none; background: rgba(255,255,255,0.25); }
+        .newsletter-form button {
+            background: white;
+            color: var(--primary);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .newsletter-form button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+        /* Toast & Animations */
+        #toast-container {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .toast {
+            background: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-left: 6px solid var(--primary);
+        }
+
+        .toast.show { transform: translateX(0); }
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--error); }
+
+        /* Floating Badge */
+        .badge-emergency {
+            position: fixed;
+            bottom: 32px;
+            left: 32px;
+            background: var(--error);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.4);
+            z-index: 1000;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @media (max-width: 1024px) {
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .hero h1 { font-size: 3rem; }
+        }
+
+        @media (max-width: 768px) {
+            nav { padding: 0.75rem 1rem; }
+            .nav-search { display: none; }
+            .hero h1 { font-size: 2.5rem; }
+            .grid-departments { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+
+</head>
+<body>
+    <!-- Scroll Progress Bar -->
+    <div id="scroll-progress"></div>
+
+    <!-- Emergency Floating Button -->
+    <a href="tel:108" class="emergency-btn">
+        <i class="fas fa-phone-alt"></i>
+        <div class="emergency-tooltip">Emergency: 108</div>
+    </a>
+
+    <div id="toast-container"></div>
+    <a href="tel:108" class="badge-emergency"><i class="fas fa-phone-alt"></i> Emergency: 108</a>
+
+    <nav>
+        <a href="/" class="logo">
+            <i class="fas fa-heartbeat"></i> MediBook<span style="color:var(--text-dark); font-weight:500;">+</span>
+        </a>
+        <div class="nav-search">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Search for doctors, departments, medicines..." onkeyup="handleGlobalSearch(this.value)">
+            <button class="mic-btn" onclick="activateVoiceSearch()" title="Voice Search"><i class="fas fa-microphone"></i></button>
+        </div>
+        <div class="nav-links">
+            <button class="nav-btn active" onclick="showSection('home')">Home</button>
+            <button class="nav-btn" onclick="showSection('service')">Appointments</button>
+            <div class="cart-badge-wrap">
+                <button class="nav-btn" onclick="showSection('pharmacy')"><i class="fas fa-shopping-cart"></i> Pharmacy</button>
+                <span class="cart-badge" id="cart-count">0</span>
+            </div>
+            <button class="nav-btn" onclick="showSection('contact')" id="findus-nav-btn"><i class="fas fa-map-marker-alt"></i> Find Us</button>
+            <button class="nav-btn" onclick="openPortalModal()" style="color: var(--primary);"><i class="fas fa-user-circle"></i> Portal</button>
+            <button class="nav-btn" id="theme-toggle" style="font-size: 1.1rem; color: var(--text-light);"><i class="fas fa-moon"></i></button>
+            <a href="/login" class="nav-btn" style="color: var(--text-light); opacity: 0.8;"><i class="fas fa-user-shield"></i></a>
+        </div>
+    </nav>
+
+    <!-- Back to Top -->
+    <button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to Top">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- HERO SECTION -->
+    <header id="home-hero" class="hero">
+        <!-- Liquid Shapes -->
+        <div class="hero-shape shape1"></div>
+        <div class="hero-shape shape2"></div>
+        <div class="container" style="padding-top: 0; padding-bottom: 0; position: relative; z-index: 1;">
+            <h1>Healthcare for <span>Everyone</span></h1>
+            <p>Access world-class medical services at Mallam Gunta, Tirupati. Top specialists, easy booking, essential supplies — all in one place.</p>
+            <div class="hero-btns">
+                <button class="btn-primary" onclick="showSection('service')"><i class="fas fa-calendar-check"></i> Book Appointment</button>
+                <button class="btn-secondary" onclick="showSection('pharmacy')"><i class="fas fa-pills"></i> Visit Pharmacy</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Stats Strip -->
+    <div class="stats-strip">
+        <div class="container">
+            <div class="stats-strip-grid">
+                <div class="stat-block">
+                    <span class="stat-num" data-target="12500">0</span>
+                    <span class="stat-label">Patients Served</span>
+                </div>
+                <div class="stat-block">
+                    <span class="stat-num" data-target="6">0</span>
+                    <span class="stat-label">Expert Specialists</span>
+                </div>
+                <div class="stat-block">
+                    <span class="stat-num" data-target="98">0</span>
+                    <span class="stat-label">% Satisfaction Rate</span>
+                </div>
+                <div class="stat-block">
+                    <span class="stat-num" data-target="24">0</span>
+                    <span class="stat-label">Hour Emergency Care</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trust Section -->
+    <div style="background: white; border-bottom: 1px solid var(--border-color); padding: 40px 0;">
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center; opacity: 0.5; filter: grayscale(1); flex-wrap: wrap; gap: 40px;">
+            <div style="font-weight: 800; font-size: 1.25rem; color: var(--text-dark); filter: none; opacity: 1;">TRUSTED BY</div>
+            <div style="display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 700;"><i class="fas fa-plus-square"></i> WHO</div>
+            <div style="display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 700;"><i class="fas fa-cross"></i> RED CROSS</div>
+            <div style="display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 700;"><i class="fas fa-university"></i> UNICEF</div>
+            <div style="display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 700;"><i class="fas fa-shield-alt"></i> ISO CERTIFIED</div>
+        </div>
+    </div>
+
+    <div class="container" style="padding-top: 40px;">
+        
+        <!-- HOME SECTION -->
+        <section id="home" class="section active">
+            <!-- Departments -->
+            <div class="section-header">
+                <h2>Our Departments</h2>
+                <p>Specialized care for every medical need</p>
+            </div>
+            <div class="grid-departments">
+                <div class="dept-card" onclick="filterDoctorsByDept('Cardiology')">
+                    <div class="dept-icon"><i class="fas fa-heartbeat"></i></div>
+                    <h3>Cardiology</h3>
+                    <p>Expert heart care and vascular surgery solutions.</p>
+                </div>
+                <div class="dept-card" onclick="filterDoctorsByDept('Neurology')">
+                    <div class="dept-icon"><i class="fas fa-brain"></i></div>
+                    <h3>Neurology</h3>
+                    <p>Advanced treatment for brain and nervous system disorders.</p>
+                </div>
+                <div class="dept-card" onclick="filterDoctorsByDept('Pediatrics')">
+                    <div class="dept-icon"><i class="fas fa-child"></i></div>
+                    <h3>Pediatrics</h3>
+                    <p>Compassionate care for children from birth to adolescence.</p>
+                </div>
+                <div class="dept-card" onclick="filterDoctorsByDept('Orthopedics')">
+                    <div class="dept-icon"><i class="fas fa-bone"></i></div>
+                    <h3>Orthopedics</h3>
+                    <p>Restoring mobility through advanced bone and joint care.</p>
+                </div>
+            </div>
+
+            <!-- AI Symptom Checker -->
+            <div class="card" style="margin-top: 80px; padding: 40px; background: linear-gradient(135deg, var(--primary) 0%, #1e40af 100%); color: white; border-radius: 30px; position: relative; overflow: hidden;">
+                <div style="position: absolute; top: -20px; right: -20px; font-size: 15rem; opacity: 0.1; transform: rotate(-15deg);"><i class="fas fa-robot"></i></div>
+                <div style="position: relative; z-index: 1;">
+                    <div style="display: inline-block; background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 50px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 16px; letter-spacing: 0.05em;">AI Assistant Beta</div>
+                    <h2 style="color: white; margin-bottom: 12px; font-size: 2rem;">Not sure which specialist to see?</h2>
+                    <p style="margin-bottom: 30px; opacity: 0.9; max-width: 600px;">Enter your primary symptom below, and our medical intelligence will recommend the right department for you.</p>
+                    
+                    <div style="display: flex; gap: 15px; max-width: 500px;">
+                        <input type="text" id="symptom-input" class="form-control" placeholder="e.g. Chest pain, headache, knee injury..." style="background: white; color: var(--text-dark); border: none;">
+                        <button class="btn btn-primary" onclick="checkSymptoms()" style="background: white; color: var(--primary); font-weight: 700; width: auto; padding: 0 30px;">Check</button>
+                    </div>
+                    <div id="symptom-result" style="margin-top: 24px; display: none; background: rgba(255,255,255,0.15); padding: 20px; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2);">
+                        <!-- Result will appear here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div style="background: white; padding: 24px; border-radius: 20px; border: 1px solid var(--border-color); margin-bottom: 40px; display: flex; flex-wrap: wrap; gap: 30px; align-items: flex-end;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;">Department</label>
+                    <select id="filter-dept" class="form-control" onchange="applyFilters()" style="width: 100%;">
+                        <option value="">All Departments</option>
+                        <option value="Cardiology">Cardiology</option>
+                        <option value="Neurology">Neurology</option>
+                        <option value="Pediatrics">Pediatrics</option>
+                        <option value="Orthopedic">Orthopedics</option>
+                    </select>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;">Max Consultation Fee (₹)</label>
+                    <input type="range" id="filter-price" min="100" max="1000" step="50" value="1000" oninput="updatePriceLabel(this.value); applyFilters()" style="width: 100%; cursor: pointer;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-light); margin-top: 4px;">
+                        <span>₹100</span>
+                        <span id="price-label" style="font-weight: 700; color: var(--primary);">₹1000</span>
+                    </div>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;">Minimum Rating</label>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-outline rating-filter active" onclick="setRatingFilter(0, this)" style="flex: 1; padding: 8px; font-size: 0.8rem;">All</button>
+                        <button class="btn-outline rating-filter" onclick="setRatingFilter(4, this)" style="flex: 1; padding: 8px; font-size: 0.8rem;">4+ <i class="fas fa-star" style="color: var(--warning);"></i></button>
+                        <button class="btn-outline rating-filter" onclick="setRatingFilter(4.8, this)" style="flex: 1; padding: 8px; font-size: 0.8rem;">4.8+ <i class="fas fa-star" style="color: var(--warning);"></i></button>
+                    </div>
+                </div>
+                <button class="btn btn-outline" onclick="resetFilters()" style="padding: 10px 20px;"><i class="fas fa-sync-alt"></i> Reset</button>
+            </div>
+
+            <div id="home-doctors-grid" class="grid-products">
+                <!-- Loading state -->
+                <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-light);">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                    <p style="margin-top: 10px;">Finding top doctors...</p>
+                </div>
+            </div>
+
+            <!-- News Section -->
+            <div class="section-header" style="margin-top: 80px;">
+                <h2>Medical Insights</h2>
+                <p>Stay updated with the latest in healthcare</p>
+            </div>
+            <div id="news-grid" class="grid-departments">
+                <!-- Dynamic Content -->
+            </div>
+        </section>
+
+        <!-- SERVICE SECTION -->
+        <section id="service" class="section">
+            <div class="section-header">
+                <h2>Book an Appointment</h2>
+                <p>Fast, easy, and secure booking system</p>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+                <div class="card">
+                    <h3 style="margin-bottom: 24px;"><i class="fas fa-user-edit"></i> Patient Details</h3>
+                    <form id="booking-form">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="b_name" placeholder="e.g. John Doe" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" id="b_email" placeholder="john@example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="b_phone" placeholder="+1 (555) 000-0000" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Preferred Date</label>
+                            <input type="date" id="b_date" required onchange="onDateChange()">
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom: 24px;"><i class="fas fa-user-md"></i> Select Specialist</h3>
+                    <div id="service-doctors-list" style="max-height: 400px; overflow-y: auto; padding-right: 10px;">
+                        <!-- Doctors list -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="time-slots-section" class="card" style="margin-top: 40px; display: none; background: #f8fafc;">
+                <h3 style="margin-bottom: 24px;"><i class="fas fa-clock"></i> Select Time Slot</h3>
+                <div id="slots-container" style="display: flex; flex-wrap: wrap; gap: 12px;"></div>
+                <div style="text-align: center; margin-top: 40px;">
+                    <button class="btn-primary" style="width: 100%; max-width: 400px; font-size: 1.1rem;" onclick="submitBooking()">
+                        Confirm Appointment
+                    </button>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 40px; max-width: 800px; margin-left: auto; margin-right: auto;">
+                <h3 style="margin-bottom: 24px; text-align: center;">View My Appointments</h3>
+                <div class="nav-search" style="margin: 0 0 24px 0; flex: 1;">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="v_email" placeholder="Enter your email to search..." style="padding-left: 45px; background: white;">
+                </div>
+                <button class="btn-secondary" style="width: 100%;" onclick="fetchAppointments()">Search History</button>
+                <div id="appointments-list" style="margin-top: 24px;"></div>
+            </div>
+        </section>
+
+        <!-- PHARMACY SECTION -->
+        <section id="pharmacy" class="section">
+            <div class="section-header">
+                <h2>Health Store</h2>
+                <p>Medical supplies and supplements delivered to your door</p>
+            </div>
+            <div class="grid-products" id="pharmacy-grid">
+                <!-- Pharmacy items -->
+            </div>
+        </section>
+
+        <!-- FAQ SECTION -->
+        <section id="faq" class="section" style="background: var(--bg-light); padding: 80px 0;">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Common Questions</h2>
+                    <p>Everything you need to know about our services and policies</p>
+                </div>
+                <div style="max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px;">
+                    <div class="card" style="padding: 24px; cursor: pointer;" onclick="toggleFaq(this)">
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 700;">
+                            <span>How do I book an emergency appointment?</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div style="display: none; margin-top: 15px; color: var(--text-light); line-height: 1.6; font-size: 0.95rem;">
+                            For emergencies, please use the red floating button at the bottom right of your screen or call us directly at <strong>+91 94405 11011</strong>. We have 24/7 emergency staff available.
+                        </div>
+                    </div>
+                    <div class="card" style="padding: 24px; cursor: pointer;" onclick="toggleFaq(this)">
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 700;">
+                            <span>What documents should I bring for my first visit?</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div style="display: none; margin-top: 15px; color: var(--text-light); line-height: 1.6; font-size: 0.95rem;">
+                            Please bring a valid ID proof (Aadhar, Voter ID, etc.), any previous medical reports, and your insurance card if applicable.
+                        </div>
+                    </div>
+                    <div class="card" style="padding: 24px; cursor: pointer;" onclick="toggleFaq(this)">
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 700;">
+                            <span>Can I order medicines online through MediBook?</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div style="display: none; margin-top: 15px; color: var(--text-light); line-height: 1.6; font-size: 0.95rem;">
+                            Yes! Visit our Pharmacy section to browse essential medical supplies. We offer home delivery within Tirupati for most items.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- MOBILE APP PROMO -->
+        <section id="app-promo" class="section" style="padding: 80px 0; background: linear-gradient(to right, #ffffff, #f1f5f9);">
+            <div class="container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;">
+                <div style="position: relative;">
+                    <div style="background: var(--primary); width: 100%; height: 400px; border-radius: 40px; position: relative; overflow: hidden; box-shadow: var(--shadow-lg);">
+                        <div style="position: absolute; top: 40px; left: 40px; right: 40px; bottom: -100px; background: white; border-radius: 30px; padding: 20px; box-shadow: var(--shadow-md);">
+                            <div style="height: 10px; width: 40px; background: #e2e8f0; border-radius: 10px; margin: 0 auto 20px;"></div>
+                            <div style="height: 100%; background: #f8fafc; border-radius: 15px; padding: 15px;">
+                                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                                    <div class="skeleton" style="height: 40px; width: 40px; border-radius: 50%;"></div>
+                                    <div style="flex: 1;">
+                                        <div class="skeleton" style="height: 10px; width: 60%; margin-bottom: 5px;"></div>
+                                        <div class="skeleton" style="height: 10px; width: 30%;"></div>
+                                    </div>
+                                </div>
+                                <div class="skeleton" style="height: 120px; width: 100%; margin-bottom: 15px;"></div>
+                                <div class="skeleton" style="height: 10px; width: 90%; margin-bottom: 8px;"></div>
+                                <div class="skeleton" style="height: 10px; width: 70%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="position: absolute; -bottom: 20px; -right: 20px; background: var(--success); color: white; padding: 15px 25px; border-radius: 20px; font-weight: 700; box-shadow: var(--shadow-lg);">
+                        <i class="fas fa-check-circle"></i> ISO Certified App
+                    </div>
+                </div>
+                <div>
+                    <h2 style="font-size: 2.5rem; margin-bottom: 24px; color: var(--text-dark);">Your Health, in the <span style="color: var(--primary);">Palm of Your Hand</span></h2>
+                    <p style="font-size: 1.1rem; color: var(--text-light); line-height: 1.8; margin-bottom: 32px;">Download the MediBook mobile app to book appointments, order medicines, and view your medical records on the go. Faster, simpler, and more secure.</p>
+                    <div style="display: flex; gap: 20px;">
+                        <a href="#" class="btn" style="background: #000; color: white; padding: 12px 24px; display: flex; align-items: center; gap: 12px; border-radius: 12px; text-decoration: none;">
+                            <i class="fab fa-apple" style="font-size: 1.5rem;"></i>
+                            <div style="text-align: left;">
+                                <div style="font-size: 0.7rem; opacity: 0.7;">Download on the</div>
+                                <div style="font-weight: 700; font-size: 1rem;">App Store</div>
+                            </div>
+                        </a>
+                        <a href="#" class="btn" style="background: #000; color: white; padding: 12px 24px; display: flex; align-items: center; gap: 12px; border-radius: 12px; text-decoration: none;">
+                            <i class="fab fa-google-play" style="font-size: 1.5rem;"></i>
+                            <div style="text-align: left;">
+                                <div style="font-size: 0.7rem; opacity: 0.7;">Get it on</div>
+                                <div style="font-weight: 700; font-size: 1rem;">Google Play</div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HEALTH NEWS SECTION -->
+        <section id="news" class="section" style="padding: 80px 0;">
+            <div class="container">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px;">
+                    <div>
+                        <h2 style="font-size: 2rem; margin-bottom: 10px;">Medical Insights</h2>
+                        <p style="color: var(--text-light);">Stay informed with the latest health tips from our specialists</p>
+                    </div>
+                    <button class="btn btn-outline" style="padding: 10px 20px;">View All Articles</button>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;" id="news-container">
+                    <!-- News items will be loaded here -->
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="section">
+            <style>
+                /* ── Premium Map Section Animations ── */
+                @keyframes mapSectionFadeUp {
+                    from { opacity: 0; transform: translateY(40px); }
+                    to   { opacity: 1; transform: translateY(0); }
+                }
+                @keyframes floatBadge {
+                    0%, 100% { transform: translateY(0px); }
+                    50%      { transform: translateY(-8px); }
+                }
+                @keyframes pulseRing {
+                    0%   { transform: scale(1);   opacity: 0.7; }
+                    100% { transform: scale(2.4); opacity: 0; }
+                }
+                @keyframes shimmer {
+                    0%   { background-position: -400px 0; }
+                    100% { background-position: 400px 0; }
+                }
+                @keyframes rotateSlow {
+                    from { transform: rotate(0deg); }
+                    to   { transform: rotate(360deg); }
+                }
+                @keyframes slideInLeft {
+                    from { opacity: 0; transform: translateX(-30px); }
+                    to   { opacity: 1; transform: translateX(0); }
+                }
+                @keyframes slideInRight {
+                    from { opacity: 0; transform: translateX(30px); }
+                    to   { opacity: 1; transform: translateX(0); }
+                }
+
+                .map-section-wrapper {
+                    animation: mapSectionFadeUp 0.7s cubic-bezier(0.16,1,0.3,1) both;
+                }
+                .map-info-panel {
+                    animation: slideInLeft 0.7s 0.1s cubic-bezier(0.16,1,0.3,1) both;
+                }
+                .map-container-panel {
+                    animation: slideInRight 0.7s 0.2s cubic-bezier(0.16,1,0.3,1) both;
+                }
+
+                /* Contact info cards */
+                .contact-info-item {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 16px;
+                    padding: 18px 20px;
+                    background: rgba(255,255,255,0.08);
+                    border: 1px solid rgba(255,255,255,0.15);
+                    border-radius: 18px;
+                    backdrop-filter: blur(6px);
+                    transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+                    cursor: default;
+                }
+                .contact-info-item:hover {
+                    background: rgba(255,255,255,0.16);
+                    transform: translateX(6px);
+                    border-color: rgba(255,255,255,0.3);
+                }
+                .contact-icon-wrap {
+                    width: 46px; height: 46px;
+                    border-radius: 14px;
+                    background: rgba(255,255,255,0.15);
+                    display: flex; align-items: center; justify-content: center;
+                    font-size: 1.1rem;
+                    flex-shrink: 0;
+                    transition: all 0.3s;
+                }
+                .contact-info-item:hover .contact-icon-wrap {
+                    background: rgba(255,255,255,0.28);
+                    transform: scale(1.1) rotate(-5deg);
+                }
+
+                /* Map overlay badges */
+                .map-live-badge {
+                    position: absolute; top: 20px; left: 20px; z-index: 1000;
+                    background: rgba(255,255,255,0.95);
+                    backdrop-filter: blur(12px);
+                    padding: 10px 18px;
+                    border-radius: 50px;
+                    display: flex; align-items: center; gap: 10px;
+                    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+                    animation: floatBadge 3s ease-in-out infinite;
+                    border: 1px solid rgba(255,255,255,0.8);
+                }
+                .map-live-dot {
+                    width: 10px; height: 10px; border-radius: 50%;
+                    background: #10b981;
+                    position: relative;
+                }
+                .map-live-dot::after {
+                    content: '';
+                    position: absolute;
+                    inset: -4px;
+                    border-radius: 50%;
+                    background: rgba(16,185,129,0.3);
+                    animation: pulseRing 1.5s ease-out infinite;
+                }
+
+                /* Map action buttons */
+                .map-action-btn {
+                    display: flex; align-items: center; gap: 9px;
+                    padding: 12px 20px;
+                    border-radius: 14px;
+                    font-weight: 700; font-size: 0.85rem;
+                    cursor: pointer;
+                    transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+                    border: none;
+                    text-decoration: none;
+                    white-space: nowrap;
+                }
+                .map-action-btn:hover {
+                    transform: translateY(-3px) scale(1.04);
+                    box-shadow: 0 12px 30px rgba(0,0,0,0.2) !important;
+                }
+                .map-action-btn:active { transform: scale(0.97); }
+
+                /* Stat chips on info panel */
+                .stat-chip {
+                    display: inline-flex; align-items: center; gap: 6px;
+                    background: rgba(255,255,255,0.1);
+                    border: 1px solid rgba(255,255,255,0.2);
+                    padding: 6px 14px; border-radius: 50px;
+                    font-size: 0.78rem; font-weight: 600; color: rgba(255,255,255,0.9);
+                }
+
+                /* Heading shimmer effect */
+                .map-section-title {
+                    background: linear-gradient(90deg, #fff 0%, rgba(255,255,255,0.7) 40%, #fff 80%);
+                    background-size: 400px 100%;
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                    background-clip: text;
+                    animation: shimmer 3s linear infinite;
+                }
+
+                /* Decorative rotating ring behind map */
+                .map-deco-ring {
+                    position: absolute;
+                    border-radius: 50%;
+                    border: 2px solid rgba(37,99,235,0.15);
+                    animation: rotateSlow 20s linear infinite;
+                    pointer-events: none;
+                }
+            </style>
+
+            <!-- Section header -->
+            <div style="text-align:center; margin-bottom: 48px;" class="map-section-wrapper">
+                <div style="display:inline-flex; align-items:center; gap:8px; background: linear-gradient(135deg,#eff6ff,#dbeafe); border:1px solid #bfdbfe; padding:8px 20px; border-radius:50px; font-size:0.78rem; font-weight:700; color:#1d4ed8; margin-bottom:16px; letter-spacing:0.05em;">
+                    <i class="fas fa-map-marker-alt"></i> FIND US IN TIRUPATI
+                </div>
+                <h2 style="font-size:2.5rem; font-weight:800; color:#0f172a; margin-bottom:12px;">Our <span style="color:var(--primary);">Location</span></h2>
+                <p style="color:var(--text-light); font-size:1.05rem; max-width:520px; margin:0 auto;">Visit MediBook at the heart of Tirupati — world-class healthcare, always close to home.</p>
+            </div>
+
+            <!-- Main layout -->
+            <div style="display:grid; grid-template-columns:420px 1fr; gap:28px; max-width:1200px; margin:0 auto; align-items:stretch;">
+
+                <!-- LEFT: Info Panel -->
+                <div class="map-info-panel" style="background:linear-gradient(160deg,#1e3a8a 0%,#2563eb 60%,#3b82f6 100%); border-radius:28px; padding:40px 36px; color:white; position:relative; overflow:hidden; display:flex; flex-direction:column; gap:0; box-shadow:0 25px 60px rgba(37,99,235,0.35);">
+                    <!-- decorative blobs -->
+                    <div style="position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,0.06);pointer-events:none;"></div>
+                    <div style="position:absolute;bottom:-40px;left:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,0.04);pointer-events:none;"></div>
+
+                    <div style="position:relative;z-index:1;flex:1;">
+                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+                            <div style="width:48px;height:48px;border-radius:16px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:1.4rem;">🏥</div>
+                            <div>
+                                <div class="map-section-title" style="font-size:1.5rem;font-weight:900;">MediBook</div>
+                                <div style="font-size:0.75rem;opacity:0.7;font-weight:600;letter-spacing:0.08em;">TIRUPATI HOSPITAL</div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 28px;">
+                            <span class="stat-chip"><i class="fas fa-circle" style="font-size:0.5rem;color:#4ade80;"></i> Open Now</span>
+                            <span class="stat-chip"><i class="fas fa-ambulance"></i> 24/7 Emergency</span>
+                        </div>
+
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div class="contact-info-item">
+                                <div class="contact-icon-wrap"><i class="fas fa-map-marker-alt"></i></div>
+                                <div>
+                                    <div style="font-weight:700;font-size:0.9rem;margin-bottom:3px;">Hospital Address</div>
+                                    <div style="opacity:0.8;font-size:0.82rem;line-height:1.5;">Mallam Gunta, Opp. Red Cherry School,<br>Tirupati, AP — 517501</div>
+                                </div>
+                            </div>
+                            <div class="contact-info-item">
+                                <div class="contact-icon-wrap"><i class="fas fa-phone-alt"></i></div>
+                                <div>
+                                    <div style="font-weight:700;font-size:0.9rem;margin-bottom:3px;">Contact Numbers</div>
+                                    <div style="opacity:0.8;font-size:0.82rem;">Emergency: <strong style="color:#fbbf24;">108</strong><br>+91 94405 22022</div>
+                                </div>
+                            </div>
+                            <div class="contact-info-item">
+                                <div class="contact-icon-wrap"><i class="fas fa-clock"></i></div>
+                                <div>
+                                    <div style="font-weight:700;font-size:0.9rem;margin-bottom:3px;">Clinic Hours</div>
+                                    <div style="opacity:0.8;font-size:0.82rem;">Mon–Sat: 8:00 AM – 9:00 PM<br>Sunday: Emergency Only</div>
+                                </div>
+                            </div>
+                            <div class="contact-info-item">
+                                <div class="contact-icon-wrap"><i class="fas fa-envelope"></i></div>
+                                <div>
+                                    <div style="font-weight:700;font-size:0.9rem;margin-bottom:3px;">Email Support</div>
+                                    <div style="opacity:0.8;font-size:0.82rem;">care@medibook.com<br>info@medibook.com</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action buttons -->
+                    <div style="display:flex;flex-direction:column;gap:10px;margin-top:28px;position:relative;z-index:1;">
+                        <a href="https://www.google.com/maps/dir/?api=1&destination=13.6333,79.4250" target="_blank"
+                           class="map-action-btn"
+                           style="background:white;color:#1d4ed8;box-shadow:0 6px 20px rgba(0,0,0,0.15);">
+                            <i class="fas fa-directions"></i> Get Directions on Google Maps
+                        </a>
+                        <button onclick="showSection('contact-form-section')"
+                                class="map-action-btn"
+                                style="background:rgba(255,255,255,0.12);color:white;border:1px solid rgba(255,255,255,0.25);box-shadow:none;">
+                            <i class="fas fa-paper-plane"></i> Send Us a Message
+                        </button>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Map -->
+                <div class="map-container-panel" style="position:relative;border-radius:28px;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.12);height:520px;">
+                    <!-- Decorative rings behind map (visual depth) -->
+                    <div class="map-deco-ring" style="width:300px;height:300px;top:-80px;right:-80px;"></div>
+                    <div class="map-deco-ring" style="width:180px;height:180px;bottom:-50px;left:-50px;animation-duration:15s;animation-direction:reverse;"></div>
+
+                    <!-- Map div -->
+                    <div id="hospital-map" style="width:100%;height:520px;"></div>
+
+                    <!-- Floating live badge -->
+                    <div class="map-live-badge">
+                        <div class="map-live-dot"></div>
+                        <span style="font-size:0.8rem;font-weight:700;color:#0f172a;">MediBook Tirupati — Live</span>
+                    </div>
+
+                    <!-- Bottom action bar on map -->
+                    <div style="position:absolute;bottom:0;left:0;right:0;z-index:1000;background:linear-gradient(to top,rgba(15,23,42,0.85) 0%,transparent 100%);padding:24px 20px 20px;display:flex;gap:10px;justify-content:flex-end;">
+                        <a href="tel:108"
+                           style="background:rgba(239,68,68,0.9);color:white;padding:9px 18px;border-radius:12px;font-weight:700;font-size:0.8rem;text-decoration:none;display:flex;align-items:center;gap:7px;backdrop-filter:blur(6px);transition:all 0.2s;border:1px solid rgba(255,255,255,0.2);"
+                           onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                            <i class="fas fa-phone-alt"></i> Emergency 108
+                        </a>
+                        <a href="https://www.google.com/maps/search/MediBook+Hospital+Tirupati" target="_blank"
+                           style="background:rgba(37,99,235,0.9);color:white;padding:9px 18px;border-radius:12px;font-weight:700;font-size:0.8rem;text-decoration:none;display:flex;align-items:center;gap:7px;backdrop-filter:blur(6px);transition:all 0.2s;border:1px solid rgba(255,255,255,0.2);"
+                           onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                            <i class="fas fa-expand-arrows-alt"></i> Full Map
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTACT FORM SECTION -->
+        <section id="contact-form-section" class="section" style="display: none;">
+            <div style="max-width:640px;margin:0 auto;">
+                <div style="text-align:center;margin-bottom:32px;">
+                    <div style="width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#2563eb,#1e40af);display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin:0 auto 16px;box-shadow:0 8px 24px rgba(37,99,235,0.3);">📬</div>
+                    <h2 style="font-size:2rem;font-weight:800;color:#0f172a;margin-bottom:8px;">Message Our Team</h2>
+                    <p style="color:var(--text-light);">We respond within 2 hours during clinic hours.</p>
+                </div>
+                <div style="background:white;border-radius:28px;padding:40px;box-shadow:0 20px 60px rgba(0,0,0,0.08);border:1px solid #f1f5f9;">
+                    <form id="contact-form" onsubmit="submitContact(event)">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="c_name" class="form-control" placeholder="John Doe" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" id="c_email" class="form-control" placeholder="john@example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Message Details</label>
+                            <textarea id="c_message" class="form-control" rows="5" placeholder="How can we help you?" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width:100%;padding:14px;font-size:1rem;font-weight:700;border-radius:14px;background:linear-gradient(135deg,#2563eb,#1e40af);border:none;box-shadow:0 6px 20px rgba(37,99,235,0.35);transition:all 0.3s;">Send Message Securely</button>
+                        <button type="button" onclick="showSection('contact')" style="width:100%;margin-top:12px;background:none;border:none;color:var(--text-light);font-weight:600;cursor:pointer;padding:10px;border-radius:10px;transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-light)'"><i class="fas fa-arrow-left"></i> Back to Map</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Leaflet Map Initialization -->
+    <script>
+        // ── Global map instance ──
+        var _hospitalMap = null;
+
+        function initHospitalMap() {
+            var mapEl = document.getElementById('hospital-map');
+            if (!mapEl) return;
+
+            // If already initialized, just resize
+            if (_hospitalMap) {
+                _hospitalMap.invalidateSize();
+                return;
+            }
+
+            var LAT = 13.6333, LNG = 79.4250;
+
+            _hospitalMap = L.map('hospital-map', {
+                center: [LAT, LNG],
+                zoom: 16,
+                scrollWheelZoom: false,
+                zoomControl: true
+            });
+
+            // OpenStreetMap tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(_hospitalMap);
+
+            // Custom hospital marker
+            var hospitalIcon = L.divIcon({
+                html: '<div style="background:linear-gradient(135deg,#2563eb,#1e40af);width:44px;height:44px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 6px 20px rgba(37,99,235,0.55);"><span style="transform:rotate(45deg);font-size:18px;display:block;line-height:38px;text-align:center;">🏥</span></div>',
+                className: '',
+                iconSize: [44, 44],
+                iconAnchor: [22, 44],
+                popupAnchor: [0, -50]
+            });
+
+            var marker = L.marker([LAT, LNG], { icon: hospitalIcon }).addTo(_hospitalMap);
+            marker.bindPopup(
+                '<div style="font-family:Inter,sans-serif;padding:10px;min-width:210px;">' +
+                '<div style="font-weight:800;color:#2563eb;font-size:1rem;margin-bottom:5px;">🏥 MediBook Hospital</div>' +
+                '<div style="font-size:0.8rem;color:#64748b;line-height:1.6;">Mallam Gunta, Opp. Red Cherry School,<br>Tirupati, AP — 517501</div>' +
+                '<div style="margin-top:10px;display:flex;gap:6px;">' +
+                '<a href="tel:+919440522022" style="background:#2563eb;color:white;padding:5px 12px;border-radius:7px;font-size:0.75rem;text-decoration:none;font-weight:700;">📞 Call</a>' +
+                '<a href="https://www.google.com/maps/dir/?api=1&destination=13.6333,79.4250" target="_blank" style="background:#10b981;color:white;padding:5px 12px;border-radius:7px;font-size:0.75rem;text-decoration:none;font-weight:700;">🗺️ Navigate</a>' +
+                '</div></div>',
+                { maxWidth: 280 }
+            ).openPopup();
+
+            // Service-area circle
+            L.circle([LAT, LNG], {
+                color: '#2563eb', fillColor: '#3b82f6',
+                fillOpacity: 0.08, radius: 200,
+                weight: 2, dashArray: '6, 4'
+            }).addTo(_hospitalMap);
+
+            // Recalculate layout (needed when container was hidden at boot)
+            setTimeout(function() { _hospitalMap.invalidateSize(); }, 200);
+        }
+
+        // ── Init on page load (even if section is hidden; map needs the DOM node) ──
+        document.addEventListener('DOMContentLoaded', function() {
+            // Small delay to let CSS finish painting
+            setTimeout(initHospitalMap, 400);
+        });
+    </script>
+
+    <footer>
+        <!-- Newsletter Box -->
+        <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px;">
+            <div class="newsletter-box">
+                <div>
+                    <h3>Stay Updated with MediBook</h3>
+                    <p>Get the latest health tips, specialist announcements, and Tirupati clinic news.</p>
+                </div>
+                <div class="newsletter-form">
+                    <input type="email" id="nl-email" placeholder="Your email address..." autocomplete="email">
+                    <button onclick="subscribeNewsletter()"><i class="fas fa-paper-plane"></i> Subscribe</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="footer-logo">
+                    <i class="fas fa-hospital-user"></i> MediBook<span>Plus</span>
+                </div>
+                <p style="color: #94a3b8; line-height: 1.8; margin-bottom: 24px;">Providing world-class medical care at Mallam Gunta, Tirupati. Your health is our only mission.</p>
+                <div style="display: flex; gap: 16px;">
+                    <a href="#" style="color: #64748b; font-size: 1.25rem; transition: color 0.2s;" onmouseover="this.style.color='#1877f2'" onmouseout="this.style.color='#64748b'"><i class="fab fa-facebook"></i></a>
+                    <a href="#" style="color: #64748b; font-size: 1.25rem; transition: color 0.2s;" onmouseover="this.style.color='#1da1f2'" onmouseout="this.style.color='#64748b'"><i class="fab fa-twitter"></i></a>
+                    <a href="#" style="color: #64748b; font-size: 1.25rem; transition: color 0.2s;" onmouseover="this.style.color='#e1306c'" onmouseout="this.style.color='#64748b'"><i class="fab fa-instagram"></i></a>
+                    <a href="#" style="color: #64748b; font-size: 1.25rem; transition: color 0.2s;" onmouseover="this.style.color='#0077b5'" onmouseout="this.style.color='#64748b'"><i class="fab fa-linkedin"></i></a>
+                </div>
+            </div>
+            <div class="footer-links">
+                <h4>Specializations</h4>
+                <ul>
+                    <li><a href="#" onclick="filterDoctorsByDept('Cardiology')">Cardiology</a></li>
+                    <li><a href="#" onclick="filterDoctorsByDept('Neurology')">Neurology</a></li>
+                    <li><a href="#" onclick="filterDoctorsByDept('Orthopedics')">Orthopedics</a></li>
+                    <li><a href="#" onclick="filterDoctorsByDept('Pediatrics')">Pediatrics</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Portal Links</h4>
+                <ul>
+                    <li><a href="#" onclick="showSection('service')">Appointments</a></li>
+                    <li><a href="#" onclick="showSection('pharmacy')">Pharmacy</a></li>
+                    <li><a href="#" onclick="openPortalModal()">Patient Dashboard</a></li>
+                    <li><a href="/login">Admin Dashboard</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Clinic Hours</h4>
+                <p style="color: #cbd5e1; font-size: 0.875rem; margin-bottom: 8px;">Mon - Sat: 08:00 AM - 09:00 PM</p>
+                <p style="color: #cbd5e1; font-size: 0.875rem; margin-bottom: 8px;">Sunday: Emergency Only</p>
+                <p style="color: #cbd5e1; font-size: 0.875rem; margin-top: 16px; font-weight: 700; color: var(--primary);">24/7 Emergency Support</p>
+            </div>
+        </div>
+        <div class="copyright">
+            &copy; 2026 MediBook Hospital Management System. Mallam Gunta, Tirupati. &nbsp;|&nbsp; <a href="/login" style="color: #475569; text-decoration: none;">Admin</a>
+        </div>
+    </footer>
+
+    <script>
+        // ─── Back to Top ───
+        window.addEventListener('scroll', () => {
+            const btn = document.getElementById('back-to-top');
+            if (btn) btn.classList.toggle('visible', window.scrollY > 400);
+        });
+
+        // ─── Cart Counter ───
+        let cartCount = 0;
+        const _origRenderPharmacy = typeof renderPharmacy !== 'undefined' ? renderPharmacy : null;
+        function addToCartWithCount() {
+            cartCount++;
+            const badge = document.getElementById('cart-count');
+            if (badge) {
+                badge.style.display = 'flex';
+                badge.textContent = cartCount;
+                badge.style.transform = 'scale(1.4)';
+                setTimeout(() => { badge.style.transform = 'scale(1)'; }, 200);
+            }
+        }
+        // Override pharmacy "Add to Cart" button
+        document.addEventListener('click', function(e) {
+            if (e.target.closest && e.target.closest('[onclick*="Added to cart"]')) {
+                addToCartWithCount();
+            }
+        }, true);
+
+        // ─── Voice Search ───
+        function activateVoiceSearch() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Voice search not supported in this browser.', 'error');
+                return;
+            }
+            const mic = document.querySelector('.mic-btn i');
+            if (mic) { mic.className = 'fas fa-circle'; mic.style.color = '#ef4444'; }
+            showToast('Listening... Speak now', 'info');
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-IN';
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                const input = document.querySelector('.nav-search input');
+                if (input) { input.value = transcript; handleGlobalSearch(transcript); }
+                showToast(`Searching: "${transcript}"`, 'success');
+            };
+            recognition.onend = () => {
+                if (mic) { mic.className = 'fas fa-microphone'; mic.style.color = ''; }
+            };
+            recognition.start();
+        }
+
+        // ─── Newsletter Subscribe ───
+        function subscribeNewsletter() {
+            const email = document.getElementById('nl-email')?.value;
+            if (!email || !email.includes('@')) {
+                showToast('Please enter a valid email address.', 'error');
+                return;
+            }
+            document.getElementById('nl-email').value = '';
+            showToast(`Subscribed! Health tips coming to ${email} ✅`, 'success');
+        }
+    </script>
+
+
+
+    <!-- Doctor Detail Modal -->
+    <div id="doctor-modal" class="modal-overlay" onclick="if(event.target == this) closeDoctorModal()">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeDoctorModal()">&times;</span>
+            <div id="modal-icon" style="font-size: 5rem; margin-bottom: 20px;"></div>
+            <h2 id="modal-name" style="margin-bottom: 5px;"></h2>
+            <p id="modal-specialty" style="color: #667eea; font-weight: 600; font-size: 1.2rem; margin-bottom: 20px;"></p>
+            <div style="text-align: left; background: #f8f9fa; padding: 20px; border-radius: 15px; margin-bottom: 20px;">
+                <h4 style="margin-bottom: 10px; color: #333;">Professional Experience</h4>
+                <p id="modal-experience" style="color: #555; line-height: 1.6;"></p>
+            </div>
+            
+            <div id="modal-reviews-section" style="text-align: left; margin-bottom: 30px;">
+                <h4 style="margin-bottom: 10px; color: #333;">Patient Reviews (<span id="modal-review-count">0</span>)</h4>
+                <div id="modal-reviews-list" style="max-height: 200px; overflow-y: auto; padding-right: 10px;">
+                    <p style="color: #888; font-style: italic;">No reviews yet.</p>
+                </div>
+            </div>
+            
+            <button class="btn-submit" onclick="closeDoctorModal(); showSection('service')" style="max-width: 250px;">📅 Book Appointment Now</button>
+        </div>
+    </div>
+
+    <script>
+        // Global State
+        let allDoctors = [];
+        let selectedDocId = null;
+        let selectedDocName = null;
+        let selectedTime = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDoctors();
+            loadPharmacy();
+            loadNews();
+            
+            // Set min date for booking to today
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('b_date');
+            if (dateInput) dateInput.setAttribute('min', today);
+
+            // ─── Scroll Progress Bar ───
+            window.addEventListener('scroll', () => {
+                const scrollTop = window.scrollY;
+                const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+                const bar = document.getElementById('scroll-progress');
+                if (bar) bar.style.width = pct + '%';
+            });
+
+            // ─── Animated Counters ───
+            function animateCounter(el) {
+                const target = parseInt(el.dataset.target);
+                const duration = 1800;
+                const step = target / (duration / 16);
+                let current = 0;
+                const timer = setInterval(() => {
+                    current = Math.min(current + step, target);
+                    el.textContent = Math.floor(current).toLocaleString('en-IN');
+                    if (current >= target) {
+                        el.textContent = target.toLocaleString('en-IN') + (el.dataset.suffix || '');
+                        clearInterval(timer);
+                    }
+                }, 16);
+            }
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.querySelectorAll('.stat-num[data-target]').forEach(animateCounter);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.3 });
+
+            const statsStrip = document.querySelector('.stats-strip');
+            if (statsStrip) observer.observe(statsStrip);
+
+
+            // Theme Management
+            const themeToggle = document.getElementById('theme-toggle');
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+
+            themeToggle.addEventListener('click', () => {
+                document.body.classList.toggle('dark-theme');
+                const isDark = document.body.classList.contains('dark-theme');
+                themeToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            });
+        });
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            const targetSection = document.getElementById(sectionId);
+            if (targetSection) {
+                targetSection.classList.add('active');
+                // Highlight button
+                const btn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.innerText.toLowerCase() === sectionId.toLowerCase() || (sectionId === 'service' && b.innerText === 'Appointments'));
+                if (btn) btn.classList.add('active');
+                
+                // Hero visibility
+                const hero = document.getElementById('home-hero');
+                if (hero) {
+                    if (sectionId === 'home') {
+                        hero.style.display = 'block';
+                    } else {
+                        hero.style.display = 'none';
+                    }
+                }
+                
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                // Initialize Leaflet map when contact section opens
+                if (sectionId === 'contact') {
+                    setTimeout(initHospitalMap, 350);
+                }
+            }
+        }
+
+        function toggleFaq(card) {
+            const content = card.querySelector('div:last-child');
+            const icon = card.querySelector('i');
+            const isOpen = content.style.display === 'block';
+            
+            // Close all others
+            document.querySelectorAll('#faq .card div:last-child').forEach(d => d.style.display = 'none');
+            document.querySelectorAll('#faq .card i').forEach(i => i.style.transform = 'rotate(0deg)');
+            
+            if (!isOpen) {
+                content.style.display = 'block';
+                icon.style.transform = 'rotate(180deg)';
+                icon.style.transition = 'transform 0.3s';
+            }
+        }
+
+        // Search & Filtering
+        function handleGlobalSearch(query) {
+            if (!query) {
+                renderDoctors(allDoctors);
+                return;
+            }
+            const filtered = allDoctors.filter(d => 
+                d.name.toLowerCase().includes(query.toLowerCase()) || 
+                d.specialty.toLowerCase().includes(query.toLowerCase())
+            );
+            renderDoctors(filtered);
+            showSection('home');
+        }
+
+        let minRating = 0;
+
+        function updatePriceLabel(val) {
+            document.getElementById('price-label').innerText = `₹${val}`;
+        }
+
+        function setRatingFilter(rating, btn) {
+            minRating = rating;
+            document.querySelectorAll('.rating-filter').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const dept = document.getElementById('filter-dept').value;
+            const maxPrice = parseInt(document.getElementById('filter-price').value);
+            
+            const filtered = allDoctors.filter(d => {
+                const matchDept = !dept || d.specialty === dept;
+                const priceNum = parseInt(d.price.replace(/[₹$,]/g, '')) || 0;
+                const matchPrice = priceNum <= maxPrice;
+                const matchRating = (d.rating || 4.8) >= minRating;
+                return matchDept && matchPrice && matchRating;
+            });
+            
+            renderDoctors(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-dept').value = '';
+            document.getElementById('filter-price').value = 1000;
+            updatePriceLabel(1000);
+            minRating = 0;
+            document.querySelectorAll('.rating-filter').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.rating-filter')[0].classList.add('active');
+            renderDoctors(allDoctors);
+        }
+
+        function checkSymptoms() {
+            const input = document.getElementById('symptom-input').value.toLowerCase();
+            const resultDiv = document.getElementById('symptom-result');
+            
+            if (!input) return;
+            
+            let recommendation = "";
+            let dept = "";
+            
+            if (input.includes('chest') || input.includes('heart') || input.includes('breath')) {
+                dept = "Cardiology";
+                recommendation = "Based on your symptoms, we recommend consulting our **Cardiology Department** for a heart-health assessment.";
+            } else if (input.includes('head') || input.includes('brain') || input.includes('nerve') || input.includes('dizzy')) {
+                dept = "Neurology";
+                recommendation = "Your symptoms suggest a neurological consultation. Our **Neurology Specialists** can help with brain and nervous system concerns.";
+            } else if (input.includes('bone') || input.includes('joint') || input.includes('knee') || input.includes('back pain')) {
+                dept = "Orthopedic";
+                recommendation = "For musculoskeletal issues, our **Orthopedic Department** provides advanced care for bones and joints.";
+            } else if (input.includes('child') || input.includes('baby') || input.includes('kid')) {
+                dept = "Pediatrics";
+                recommendation = "For children's health concerns, please visit our **Pediatrics Department** for compassionate care.";
+            } else if (input.includes('skin') || input.includes('rash') || input.includes('acne')) {
+                dept = "Dermatology";
+                recommendation = "Our **Dermatology Clinic** is the best choice for skin-related concerns and conditions.";
+            } else {
+                recommendation = "We recommend a general consultation. Please visit our **Primary Care** or contact support for guidance.";
+            }
+            
+            resultDiv.innerHTML = `
+                <div style="display: flex; align-items: flex-start; gap: 15px;">
+                    <div style="font-size: 2rem;"><i class="fas fa-lightbulb"></i></div>
+                    <div>
+                        <div style="font-weight: 700; margin-bottom: 5px;">Recommendation:</div>
+                        <p style="font-size: 0.95rem; opacity: 0.9; margin-bottom: 15px;">${recommendation}</p>
+                        ${dept ? `<button class="btn btn-primary" onclick="filterDoctorsByDept('${dept}')" style="background: white; color: var(--primary); padding: 8px 20px; font-size: 0.8rem;">View ${dept} Specialists</button>` : ''}
+                    </div>
+                </div>
+            `;
+            resultDiv.style.display = 'block';
+        }
+
+        function filterDoctorsByDept(dept) {
+            document.getElementById('filter-dept').value = dept;
+            applyFilters();
+            const grid = document.getElementById('home-doctors-grid');
+            if (grid) window.scrollTo({ top: grid.offsetTop - 150, behavior: 'smooth' });
+        }
+
+        // Data Fetching
+        async function loadDoctors() {
+            const container = document.getElementById('home-doctors-grid');
+            if (container) {
+                container.innerHTML = Array(3).fill(0).map(() => `
+                    <div class="product-card" style="height: 350px; background: white; border: 1px solid var(--border-color); padding: 20px;">
+                        <div class="skeleton" style="height: 180px; width: 100%; margin-bottom: 15px;"></div>
+                        <div class="skeleton" style="height: 20px; width: 60%; margin-bottom: 10px;"></div>
+                        <div class="skeleton" style="height: 20px; width: 40%; margin-bottom: 10px;"></div>
+                        <div class="skeleton" style="height: 40px; width: 100%; margin-top: 20px;"></div>
+                    </div>
+                `).join('');
+            }
+            try {
+                const res = await fetch('/api/doctors');
+                const data = await res.json();
+                if (data.success) {
+                    allDoctors = data.doctors;
+                    renderDoctors(allDoctors);
+                    renderDoctorsForBooking(allDoctors);
+                }
+            } catch (e) {
+                console.error("Failed to load doctors", e);
+                showToast("Failed to load doctors. Please refresh.", "error");
+            }
+        }
+
+        async function loadPharmacy() {
+            const container = document.getElementById('pharmacy-grid');
+            if (container) {
+                container.innerHTML = Array(4).fill(0).map(() => `
+                    <div class="product-card" style="height: 300px; padding: 20px;">
+                        <div class="skeleton" style="height: 150px; width: 100%; margin-bottom: 15px;"></div>
+                        <div class="skeleton" style="height: 20px; width: 80%; margin-bottom: 10px;"></div>
+                        <div class="skeleton" style="height: 30px; width: 50%;"></div>
+                    </div>
+                `).join('');
+            }
+            try {
+                const res = await fetch('/api/pharmacy');
+                const data = await res.json();
+                if (data.success) renderPharmacy(data.products);
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadNews() {
+            const container = document.getElementById('news-container');
+            if (container) {
+                container.innerHTML = Array(3).fill(0).map(() => `
+                    <div class="card" style="padding: 0; overflow: hidden; border-radius: 20px;">
+                        <div class="skeleton" style="height: 200px; width: 100%;"></div>
+                        <div style="padding: 24px;">
+                            <div class="skeleton" style="height: 20px; width: 40%; margin-bottom: 12px;"></div>
+                            <div class="skeleton" style="height: 15px; width: 90%; margin-bottom: 8px;"></div>
+                            <div class="skeleton" style="height: 15px; width: 70%;"></div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            try {
+                const res = await fetch('/api/news');
+                const data = await res.json();
+                if (data.success) renderNews(data.news);
+            } catch (e) { console.error(e); }
+        }
+
+        function renderNews(news) {
+            const container = document.getElementById('news-container');
+            if (!container) return;
+            container.innerHTML = news.map(n => `
+                <div class="card" style="padding: 0; overflow: hidden; border-radius: 20px; transition: transform 0.3s; cursor: pointer;" onmouseover="this.style.transform='translateY(-10px)'" onmouseout="this.style.transform='translateY(0)'">
+                    <img src="${n.image}" style="width: 100%; height: 200px; object-fit: cover;" alt="${n.title}">
+                    <div style="padding: 24px;">
+                        <div style="color: var(--primary); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.05em;">${n.category}</div>
+                        <h3 style="font-size: 1.25rem; margin-bottom: 12px; line-height: 1.4; color: #1e1b4b;">${n.title}</h3>
+                        <p style="color: #475569; font-size: 0.9rem; line-height: 1.6; margin-bottom: 20px;">${n.summary}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                            <span style="font-size: 0.8rem; color: var(--text-light);"><i class="far fa-calendar-alt"></i> ${n.date}</span>
+                            <span style="color: var(--primary); font-weight: 700; font-size: 0.85rem;">Read More <i class="fas fa-arrow-right"></i></span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Rendering Functions
+        function renderDoctors(doctors) {
+            const container = document.getElementById('home-doctors-grid');
+            if (!container) return;
+            if (doctors.length === 0) {
+                container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px;">No specialists found for your search.</div>';
+                return;
+            }
+            
+            container.innerHTML = doctors.map(doc => `
+                <div class="product-card" onclick="viewDoctorDetails('${doc.id}')" style="cursor: pointer; position: relative; transition: all 0.3s; border: 1px solid #eef2f6;">
+                    ${doc.rating >= 4.9 ? '<div class="product-tag" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white; position: absolute; top: 10px; right: 10px; z-index: 1; border: none;">Top Specialist</div>' : ''}
+                    <div style="height: 180px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8fafc, #f1f5f9); font-size: 5rem; border-radius: 12px 12px 0 0; transition: transform 0.3s;">
+                        ${doc.icon}
+                    </div>
+                    <div class="product-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div class="product-tag" style="background: rgba(37,99,235,0.1); color: var(--primary);">${doc.specialty}</div>
+                        </div>
+                        <h3 class="product-title" style="font-size: 1.2rem; font-weight: 800; color: #1e293b;">${doc.name}</h3>
+                        <p style="font-size: 0.8rem; color: #64748b; line-height: 1.4; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${doc.experience}</p>
+                        ${doc.availability ? `<div class="avail-badge" style="background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;"><i class="fas fa-clock"></i> ${doc.availability}</div>` : ''}
+                        <div class="product-rating" style="margin-bottom: 15px; display: flex; align-items: center; gap: 5px;">
+                            <i class="fas fa-star" style="color: var(--warning);"></i> 
+                            <span style="font-weight: 700; color: var(--text-main);">${doc.rating || '4.8'}</span> 
+                            <span style="color: var(--text-light); font-size: 0.8rem;">(${doc.reviews || '0'} reviews)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: auto; border-top: 1px solid #f1f5f9; padding-top: 15px;">
+                            <div class="product-price" style="font-size: 1.25rem; font-weight: 800; color: var(--primary);">${doc.price || '₹500'}</div>
+                            <button class="btn-primary" style="padding: 10px 20px; font-size: 0.9rem; border-radius: 10px; box-shadow: 0 4px 12px rgba(37,99,235,0.2);" onclick="event.stopPropagation(); startBooking('${doc.id}', '${doc.name}')">Consult Now</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderDoctorsForBooking(doctors) {
+            const container = document.getElementById('service-doctors-list');
+            if (!container) return;
+            container.innerHTML = doctors.map(doc => `
+                <div class="dept-card" id="book-doc-${doc.id}" onclick="selectDoctor(this, '${doc.id}', '${doc.name}')" style="padding: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 15px; border: 1px solid #f1f5f9; transition: all 0.2s;">
+                    <div style="font-size: 2.2rem; background: #f8fafc; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 12px;">${doc.icon}</div>
+                    <div style="flex: 1;">
+                        <h4 style="margin-bottom: 2px; color: #1e293b; font-weight: 700;">${doc.name}</h4>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600; text-transform: uppercase;">${doc.specialty}</span>
+                            <span style="width: 3px; height: 3px; background: #cbd5e1; border-radius: 50%;"></span>
+                            <span style="font-size: 0.75rem; color: #64748b;"><i class="fas fa-star" style="color: #f59e0b;"></i> ${doc.rating}</span>
+                        </div>
+                    </div>
+                    <div style="color: var(--primary); font-weight: 800; font-size: 1.1rem;">${doc.price || '₹500'}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderPharmacy(products) {
+            const container = document.getElementById('pharmacy-grid');
+            if (!container) return;
+            container.innerHTML = products.map(p => `
+                <div class="product-card" style="position: relative;">
+                    ${p.rating >= 4.8 ? '<div class="product-tag" style="background: #fbbf24; color: #78350f; position: absolute; top: 12px; left: 12px; font-weight: 700; z-index: 1;">Bestseller</div>' : ''}
+                    <img src="${p.image}" class="product-img" alt="${p.name}">
+                    <div class="product-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div class="product-tag" style="background: #f1f5f9; color: var(--text-light);">${p.category}</div>
+                            ${p.price.replace('$', '') > 20 ? '<div style="font-size: 0.7rem; color: var(--success); font-weight: 600;"><i class="fas fa-truck"></i> Free Delivery</div>' : ''}
+                        </div>
+                        <h3 class="product-title">${p.name}</h3>
+                        <div class="product-rating">
+                            <i class="fas fa-star" style="color: var(--warning);"></i> 
+                            <span style="font-weight: 700;">${p.rating}</span>
+                            <span style="color: var(--text-light); font-size: 0.8rem; margin-left: 4px;">(400+ sold)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 15px;">
+                            <div class="product-price" style="font-size: 1.4rem;">${p.price}</div>
+                            <button class="btn-primary" style="padding: 8px 12px;" onclick="showToast('Added to cart!', 'success')"><i class="fas fa-cart-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderNews(news) {
+            const container = document.getElementById('news-grid');
+            if (!container) return;
+            container.innerHTML = news.map(n => `
+                <div class="dept-card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
+                    <img src="${n.image}" style="width: 100%; height: 200px; object-fit: cover;" alt="${n.title}">
+                    <div style="padding: 24px;">
+                        <h3 style="margin-bottom: 12px; font-size: 1.1rem;">${n.title}</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 16px;">${n.summary}</p>
+                        <a href="#" style="color: var(--primary); font-weight: 600; text-decoration: none;">Read More <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Booking Logic
+        function startBooking(id, name) {
+            showSection('service');
+            setTimeout(() => {
+                const docEl = document.getElementById(`book-doc-${id}`);
+                if (docEl) docEl.click();
+            }, 100);
+        }
+
+        function selectDoctor(element, id, name) {
+            document.querySelectorAll('#service-doctors-list .dept-card').forEach(c => {
+                c.style.borderColor = '#f1f5f9';
+                c.style.background = 'white';
+            });
+            element.style.borderColor = 'var(--primary)';
+            element.style.background = 'rgba(37, 99, 235, 0.05)';
+            selectedDocId = id;
+            selectedDocName = name;
+            checkSlots();
+        }
+
+        function onDateChange() {
+            selectedTime = null;
+            checkSlots();
+        }
+
+        async function checkSlots() {
+            const date = document.getElementById('b_date').value;
+            if(!date || !selectedDocId) return;
+            
+            const container = document.getElementById('slots-container');
+            container.innerHTML = '<p>Checking available times...</p>';
+            document.getElementById('time-slots-section').style.display = 'block';
+
+            try {
+                const res = await fetch(`/api/available_slots?doctor_id=${selectedDocId}&date=${date}`);
+                const data = await res.json();
+                renderSlots(data.available_slots);
+            } catch(e) {
+                container.innerHTML = '<p style="color: var(--error);">Error loading slots.</p>';
+            }
+        }
+
+        function renderSlots(slots) {
+            const container = document.getElementById('slots-container');
+            if (!slots || slots.length === 0) {
+                container.innerHTML = '<p style="color: var(--error); font-weight: 600;">No slots available for this date.</p>';
+                return;
+            }
+            container.innerHTML = slots.map(s => `
+                <div class="nav-btn" style="border: 1px solid #e2e8f0; padding: 10px 20px;" onclick="selectSlot(this, '${s}')">
+                    ${s}
+                </div>
+            `).join('');
+        }
+
+        function selectSlot(el, slot) {
+            document.querySelectorAll('#slots-container .nav-btn').forEach(b => {
+                b.style.background = 'transparent';
+                b.style.color = 'var(--text-dark)';
+            });
+            el.style.background = 'var(--primary)';
+            el.style.color = 'white';
+            selectedTime = slot;
+        }
+
+        async function submitBooking() {
+            const name = document.getElementById('b_name').value;
+            const email = document.getElementById('b_email').value;
+            const phone = document.getElementById('b_phone').value;
+            const date = document.getElementById('b_date').value;
+
+            if(!name || !email || !phone || !date || !selectedDocId || !selectedTime) {
+                showToast("Please fill all details and select a slot.", "error");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/book_appointment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_name: name, patient_email: email, patient_phone: phone,
+                        doctor_id: selectedDocId, doctor_name: selectedDocName,
+                        date, time_slot: selectedTime
+                    })
+                });
+                const data = await res.json();
+                if(data.success) {
+                    showToast(`Success! Appointment ID: ${data.appointment.id}`, "success");
+                    document.getElementById('booking-form').reset();
+                    document.getElementById('time-slots-section').style.display = 'none';
+                } else {
+                    showToast(data.error, "error");
+                }
+            } catch(e) {
+                showToast("Server error. Try again.", "error");
+            }
+        }
+
+        // Appointments Search
+        async function fetchAppointments() {
+            const email = document.getElementById('v_email').value;
+            if(!email) {
+                showToast("Please enter an email address.", "error");
+                return;
+            }
+            try {
+                const res = await fetch(`/api/my_appointments?email=${encodeURIComponent(email)}`);
+                const data = await res.json();
+                const list = document.getElementById('appointments-list');
+                list.innerHTML = data.appointments.length ? data.appointments.map(apt => `
+                    <div class="dept-card" style="margin-bottom: 12px; border-left: 6px solid ${apt.status === 'Cancelled' ? 'var(--error)' : 'var(--success)'};">
+                        <div style="display: flex; justify-content: space-between;">
+                            <strong>${apt.doctor_name}</strong>
+                            <span style="font-weight: 600; color: ${apt.status === 'Cancelled' ? 'var(--error)' : 'var(--success)'}">${apt.status}</span>
+                        </div>
+                        <p style="font-size: 0.9rem; color: var(--text-light); margin-top: 4px;">
+                            <i class="far fa-calendar-alt"></i> ${apt.date} | <i class="far fa-clock"></i> ${apt.time_slot}
+                        </p>
+                    </div>
+                `).join('') : '<p style="text-align: center; color: var(--text-light);">No appointments found for this email.</p>';
+            } catch(e) { console.error(e); }
+        }
+
+        // Contact Logic
+        async function submitContact() {
+            const name = document.getElementById('c_name').value;
+            const email = document.getElementById('c_email').value;
+            const message = document.getElementById('c_message').value;
+
+            if(!name || !email || !message) {
+                showToast("Please fill all fields.", "error");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+                const data = await res.json();
+                if(data.success) {
+                    showToast("Message sent successfully!", "success");
+                    document.getElementById('contact-form').reset();
+                } else {
+                    showToast(data.error, "error");
+                }
+            } catch(e) { showToast("Error sending message.", "error"); }
+        }
+
+        // UI Helpers
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 4000);
+        }
+
+        async function viewDoctorDetails(id) {
+            const doc = allDoctors.find(d => d.id === id);
+            if (!doc) return;
+            
+            document.getElementById('modal-icon').innerText = doc.icon;
+            document.getElementById('modal-name').innerText = doc.name;
+            document.getElementById('modal-specialty').innerText = doc.specialty;
+            document.getElementById('modal-experience').innerText = doc.experience;
+            document.getElementById('modal-review-count').innerText = doc.reviewCount || 0;
+            
+            // Load reviews
+            const list = document.getElementById('modal-reviews-list');
+            list.innerHTML = '<p>Loading reviews...</p>';
+            
+            try {
+                const res = await fetch(`/api/reviews/${id}`);
+                const data = await res.json();
+                list.innerHTML = data.reviews.length ? data.reviews.map(r => `
+                    <div style="margin-bottom: 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px;">
+                        <div style="font-weight: 600; font-size: 0.9rem;">${r.patient_name} <span style="color: #fbbf24;"><i class="fas fa-star"></i> ${r.rating}</span></div>
+                        <p style="font-size: 0.85rem; color: var(--text-light);">${r.comment}</p>
+                    </div>
+                `).join('') : '<p style="color: var(--text-light); font-style: italic;">No reviews yet.</p>';
+            } catch(e) { list.innerHTML = '<p>Error loading reviews.</p>'; }
+            
+            document.getElementById('doctor-modal').classList.add('active');
+        }
+
+        function closeDoctorModal() {
+            document.getElementById('doctor-modal').classList.remove('active');
+        }
+    </script>
+    <!-- Patient Portal Modal -->
+    <div id="portal-modal" class="modal-overlay">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closePortalModal()">&times;</button>
+            <div class="modal-header">
+                <h2>Patient Portal</h2>
+                <p>Track your appointments and health records</p>
+            </div>
+            <div class="modal-body">
+                <div id="portal-login-step">
+                    <div style="background: var(--bg-light); border: 1px solid var(--border-color); padding: 20px; border-radius: 15px; margin-bottom: 24px;">
+                        <div style="display: flex; gap: 12px; align-items: center; color: var(--primary); font-weight: 700; margin-bottom: 8px;">
+                            <i class="fas fa-lightbulb"></i> Health Tip of the Day
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-light); line-height: 1.5;">Stay hydrated! Drinking at least 8 glasses of water a day helps maintain your energy levels and improves skin health.</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="portal-email">Registered Email</label>
+                        <input type="email" id="portal-email" class="form-control" placeholder="patient@example.com">
+                    </div>
+                    <button class="btn btn-primary" onclick="fetchPatientRecords()" style="width: 100%;">Access Secure Records</button>
+                    <div style="text-align: center; margin-top: 20px; font-size: 0.8rem; color: var(--text-light);">
+                        Don't have an account? <a href="#" onclick="showSection('service'); closePortalModal()" style="color: var(--primary); font-weight: 600;">Book an appointment</a> to register automatically.
+                    </div>
+                </div>
+                <div id="portal-records-step" style="display: none;">
+                    <div style="display: flex; gap: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                        <button class="tab-btn active" onclick="switchPortalTab('history', this)">History</button>
+                        <button class="tab-btn" onclick="switchPortalTab('vitals', this)">Clinical Vitals</button>
+                    </div>
+                    
+                    <div id="portal-history-view">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h3 style="font-size: 1rem;">Your Health History</h3>
+                            <button class="btn-outline" style="padding: 6px 12px; font-size: 0.75rem;" onclick="window.print()"><i class="fas fa-print"></i> Print Report</button>
+                        </div>
+                        <div id="portal-appointments-list" style="display: flex; flex-direction: column; gap: 15px;">
+                            <!-- Records will load here -->
+                        </div>
+                    </div>
+
+                    <div id="portal-vitals-view" style="display: none;">
+                        <div style="background: #f1f5f9; padding: 20px; border-radius: 20px; margin-bottom: 20px;">
+                            <h3 style="font-size: 1rem; margin-bottom: 15px;">Live Vitals Tracking</h3>
+                            <div style="height: 200px; position: relative;">
+                                <canvas id="vitalsChart"></canvas>
+                            </div>
+                        </div>
+                        <div id="vitals-stats" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <!-- Vitals stats -->
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-outline" onclick="resetPortal()" style="width: 100%; margin-top: 20px;">Logout / Switch User</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ... (existing scripts)
+
+        // Patient Portal Logic
+        function openPortalModal() {
+            document.getElementById('portal-modal').classList.add('active');
+            resetPortal();
+        }
+
+        function closePortalModal() {
+            document.getElementById('portal-modal').classList.remove('active');
+        }
+
+        function resetPortal() {
+            document.getElementById('portal-login-step').style.display = 'block';
+            document.getElementById('portal-records-step').style.display = 'none';
+            document.getElementById('portal-appointments-list').innerHTML = '';
+        }
+
+        function switchPortalTab(tab, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            document.getElementById('portal-history-view').style.display = tab === 'history' ? 'block' : 'none';
+            document.getElementById('portal-vitals-view').style.display = tab === 'vitals' ? 'block' : 'none';
+            
+            if (tab === 'vitals') {
+                loadVitals();
+            }
+        }
+
+        let vitalsChart = null;
+        async function loadVitals() {
+            const email = document.getElementById('portal-email').value;
+            try {
+                const res = await fetch(`/api/vitals?email=${encodeURIComponent(email)}`);
+                const data = await res.json();
+                
+                if (data.success && data.vitals.length > 0) {
+                    renderVitalsChart(data.vitals);
+                    renderVitalsStats(data.vitals[0]);
+                } else {
+                    document.getElementById('vitals-stats').innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-light); padding: 20px;">No vitals data recorded yet. Please visit the clinic for your next checkup.</p>';
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function renderVitalsChart(vitals) {
+            const ctx = document.getElementById('vitalsChart').getContext('2d');
+            const sortedVitals = [...vitals].reverse();
+            const labels = sortedVitals.map(v => new Date(v.timestamp).toLocaleDateString());
+            const heartRates = sortedVitals.map(v => v.heart_rate);
+            
+            if (vitalsChart) vitalsChart.destroy();
+            
+            vitalsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Heart Rate (BPM)',
+                        data: heartRates,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: false }, x: { display: false } }
+                }
+            });
+        }
+
+        function renderVitalsStats(v) {
+            const stats = document.getElementById('vitals-stats');
+            stats.innerHTML = `
+                <div style="background: white; padding: 15px; border-radius: 15px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase;">Blood Pressure</div>
+                    <div style="font-size: 1.2rem; font-weight: 800; color: #ef4444;">${v.bp || '120/80'} <small style="font-size: 0.7rem;">mmHg</small></div>
+                </div>
+                <div style="background: white; padding: 15px; border-radius: 15px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase;">SpO2 Level</div>
+                    <div style="font-size: 1.2rem; font-weight: 800; color: #10b981;">${v.spo2 || '98'}%</div>
+                </div>
+                <div style="background: white; padding: 15px; border-radius: 15px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase;">Heart Rate</div>
+                    <div style="font-size: 1.2rem; font-weight: 800; color: #2563eb;">${v.heart_rate || '72'} <small style="font-size: 0.7rem;">BPM</small></div>
+                </div>
+                <div style="background: white; padding: 15px; border-radius: 15px; border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase;">Weight</div>
+                    <div style="font-size: 1.2rem; font-weight: 800; color: #64748b;">${v.weight || '70'} <small style="font-size: 0.7rem;">KG</small></div>
+                </div>
+            `;
+        }
+
+        async function fetchPatientRecords() {
+            const email = document.getElementById('portal-email').value;
+            if (!email) return showToast('Please enter your email', 'error');
+
+            const btn = document.querySelector('#portal-login-step .btn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Fetching...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`/api/my_appointments?email=${encodeURIComponent(email)}`);
+                const data = await res.json();
+                
+                btn.innerHTML = 'Access Records';
+                btn.disabled = false;
+
+                if (data.appointments && data.appointments.length > 0) {
+                    document.getElementById('portal-login-step').style.display = 'none';
+                    document.getElementById('portal-records-step').style.display = 'block';
+                    
+                    const list = document.getElementById('portal-appointments-list');
+                    list.innerHTML = '';
+                    
+                    data.appointments.forEach(apt => {
+                        list.innerHTML += `
+                            <div class="appointment-card" style="padding: 20px; background: white; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 12px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                    <div>
+                                        <div style="font-weight: 800; color: #1e1b4b; font-size: 1.1rem;">${apt.doctor_name}</div>
+                                        <div style="font-size: 0.8rem; color: var(--text-light);"><i class="far fa-calendar-alt"></i> ${apt.date} &bull; ${apt.time_slot}</div>
+                                    </div>
+                                    <span class="badge" style="background: ${apt.status === 'Completed' ? '#dcfce7' : apt.status === 'Cancelled' ? '#fee2e2' : '#eff6ff'}; 
+                                          color: ${apt.status === 'Completed' ? '#15803d' : apt.status === 'Cancelled' ? '#b91c1c' : '#1d4ed8'}; font-weight: 700;">
+                                        ${apt.status || 'Confirmed'}
+                                    </span>
+                                </div>
+                                ${apt.status === 'Completed' ? `
+                                    <button class="btn btn-outline" style="width: 100%; border-radius: 10px; font-size: 0.85rem; padding: 10px;" onclick="viewPrescription('${apt.id}')">
+                                        <i class="fas fa-file-medical"></i> View Prescription
+                                    </button>
+                                ` : ''}
+                            </div>
+                        `;
+                    });
+
+                    setTimeout(() => {
+                        showToast("How was your experience today? Rate us!", "info");
+                    }, 2000);
+                } else {
+                    showToast('No records found for this email', 'info');
+                }
+            } catch (e) {
+                showToast('Error connecting to server', 'error');
+                btn.innerHTML = 'Access Records';
+                btn.disabled = false;
+            }
+        }
+    </script>
+    <!-- Doctor Detail Modal -->
+    <div id="doctor-detail-modal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 700px;">
+            <button class="modal-close" onclick="closeDoctorDetailModal()">&times;</button>
+            <div id="doctor-detail-content">
+                <!-- Content loaded dynamically -->
+                <div style="text-align: center; padding: 40px;">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                    <p style="margin-top: 10px;">Loading specialist profile...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ... (existing scripts)
+
+        async function viewDoctorDetails(id) {
+            const modal = document.getElementById('doctor-detail-modal');
+            const content = document.getElementById('doctor-detail-content');
+            modal.classList.add('active');
+            
+            try {
+                const doc = allDoctors.find(d => d.id === id);
+                if (!doc) return;
+
+                // Load reviews
+                const res = await fetch(`/api/reviews/${id}`);
+                const data = await res.json();
+                const reviews = data.success ? data.reviews : [];
+
+                content.innerHTML = `
+                    <div style="display: flex; gap: 30px; align-items: start; margin-bottom: 30px;">
+                        <div style="font-size: 6rem; background: #f1f5f9; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; border-radius: 20px;">
+                            ${doc.icon}
+                        </div>
+                        <div style="flex: 1;">
+                            <div class="product-tag" style="margin-bottom: 10px;">${doc.specialty}</div>
+                            <h2 style="font-size: 2rem; margin-bottom: 10px;">${doc.name}</h2>
+                            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                                <div style="color: var(--warning); font-weight: 700;">
+                                    <i class="fas fa-star"></i> ${doc.rating || '4.8'}
+                                </div>
+                                <div style="color: var(--text-light); font-size: 0.9rem;">${doc.reviews || '0'} Verified Reviews</div>
+                                <div style="color: var(--success); font-weight: 600; font-size: 0.9rem;">
+                                    <i class="fas fa-check-circle"></i> Accepts New Patients
+                                </div>
+                            </div>
+                            <p style="color: var(--text-light); line-height: 1.6; margin-bottom: 20px;">${doc.experience}</p>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn btn-primary" style="flex: 1;" onclick="closeDoctorDetailModal(); startBooking('${doc.id}', '${doc.name}')">Book Appointment</button>
+                                <button class="btn btn-outline" style="flex: 1;"><i class="fas fa-share-alt"></i> Share Profile</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 30px;">
+                        <h3 style="margin-bottom: 20px;">Patient Experiences</h3>
+                        ${reviews.length > 0 ? `
+                            <div style="display: flex; flex-direction: column; gap: 20px;">
+                                ${reviews.map(r => `
+                                    <div style="background: #f8fafc; padding: 20px; border-radius: 15px; border: 1px solid var(--border-color);">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                            <strong style="font-size: 1rem;">${r.patient_name}</strong>
+                                            <div style="color: var(--warning); font-size: 0.8rem;">
+                                                ${Array(r.rating).fill('<i class="fas fa-star"></i>').join('')}
+                                            </div>
+                                        </div>
+                                        <p style="font-size: 0.9rem; color: var(--text-main); line-height: 1.5;">"${r.comment}"</p>
+                                        <div style="font-size: 0.75rem; color: var(--text-light); margin-top: 10px;">
+                                            <i class="far fa-calendar-alt"></i> ${new Date(r.created_at || Date.now()).toLocaleDateString()}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div style="text-align: center; padding: 30px; background: #f8fafc; border-radius: 15px; color: var(--text-light);">
+                                <i class="far fa-comment-dots fa-2x" style="margin-bottom: 10px;"></i>
+                                <p>No reviews yet for this specialist. Be the first to share your experience!</p>
+                            </div>
+                        `}
+                    </div>
+                `;
+            } catch (e) {
+                content.innerHTML = '<p style="text-align: center; color: var(--error);">Failed to load profile. Please try again.</p>';
+            }
+        }
+
+        function closeDoctorDetailModal() {
+            document.getElementById('doctor-detail-modal').classList.remove('active');
+        }
+    </script>
+    <!-- Comparison Bar -->
+    <div id="compare-bar" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: white; padding: 15px 30px; border-radius: 50px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); display: none; align-items: center; gap: 20px; z-index: 999; border: 1px solid var(--border-color);">
+        <div id="compare-items" style="display: flex; gap: 10px;"></div>
+        <div style="width: 1px; height: 30px; background: var(--border-color);"></div>
+        <button class="btn-primary" onclick="showComparison()">Compare Now</button>
+        <button class="btn-outline" style="border: none;" onclick="clearCompare()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <!-- Comparison Modal -->
+    <div id="compare-modal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 900px; width: 95%;">
+            <button class="modal-close" onclick="closeCompareModal()">&times;</button>
+            <div class="modal-header">
+                <h2>Specialist Comparison</h2>
+                <p>Side-by-side analysis of your selected doctors</p>
+            </div>
+            <div id="compare-grid" style="display: grid; gap: 20px; overflow-x: auto; padding-bottom: 20px;">
+                <!-- Dynamically filled -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Prescription Modal -->
+    <div id="pres-viewer-modal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 600px;">
+            <button class="modal-close" onclick="closePresViewer()">&times;</button>
+            <div id="pres-content" style="padding: 20px;">
+                <div style="text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 20px; margin-bottom: 20px;">
+                    <h2 style="color: var(--primary); margin: 0;">MediBook Hospital</h2>
+                    <p style="font-size: 0.8rem; color: var(--text-light); margin: 5px 0 0;">Mallagunta Street, Tirupati | +91 94405 11011</p>
+                </div>
+                <div id="pres-body-content">
+                    <!-- Loaded dynamically -->
+                </div>
+                <div style="margin-top: 40px; border-top: 1px dashed #cbd5e1; padding-top: 20px; display: flex; justify-content: space-between; align-items: flex-end;">
+                    <div style="font-size: 0.75rem; color: var(--text-light);">
+                        Digital Signature Verified<br>
+                        Issued via MediBook Clinical Intelligence
+                    </div>
+                    <button class="btn btn-primary" onclick="downloadPrescription('pres-content', 'prescription.pdf')"><i class="fas fa-download"></i> Download PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function viewPrescription(aptId) {
+            const modal = document.getElementById('pres-viewer-modal');
+            const content = document.getElementById('pres-body-content');
+            modal.classList.add('active');
+            content.innerHTML = '<div style="text-align:center; padding:40px;"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Retrieving digital slip...</p></div>';
+
+            try {
+                const res = await fetch(`/api/prescriptions/${aptId}`);
+                const data = await res.json();
+                
+                if (data.success) {
+                    const p = data.prescription;
+                    content.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
+                            <div>
+                                <label style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase; font-weight: 700;">Patient</label>
+                                <div style="font-weight: 800; font-size: 1.1rem;">${p.patient_name}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <label style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase; font-weight: 700;">Date</label>
+                                <div style="font-weight: 600;">${new Date(p.issued_at).toLocaleDateString()}</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 24px;">
+                            <label style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase; font-weight: 700;">Medications</label>
+                            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 12px;">
+                                ${p.medications.map(m => `
+                                    <div style="background: #f8fafc; padding: 12px 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #f1f5f9;">
+                                        <div>
+                                            <div style="font-weight: 700; color: #1e293b;">${m.name}</div>
+                                            <div style="font-size: 0.75rem; color: #64748b;">Dosage: ${m.dosage}</div>
+                                        </div>
+                                        <div style="background: #eff6ff; color: #1d4ed8; font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 5px;">${m.frequency}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase; font-weight: 700;">Clinical Notes</label>
+                            <p style="margin-top: 8px; font-size: 0.9rem; color: #334155; line-height: 1.6; background: #fffbeb; padding: 15px; border-radius: 10px; border: 1px solid #fef3c7;">
+                                ${p.notes || 'No specific clinical notes provided.'}
+                            </p>
+                        </div>
+
+                        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #f1f5f9;">
+                            <div style="font-size: 0.8rem; color: var(--text-light);">Prescribing Physician:</div>
+                            <div style="font-weight: 700; color: var(--primary); font-size: 1.1rem;">${p.doctor_name}</div>
+                        </div>
+                    `;
+                } else {
+                    content.innerHTML = `<div style="text-align:center; padding:40px; color:var(--error);"><i class="fas fa-exclamation-triangle fa-2x"></i><p>${data.error}</p></div>`;
+                }
+            } catch (e) {
+                content.innerHTML = '<div style="text-align:center; padding:40px; color:var(--error);"><i class="fas fa-wifi fa-2x"></i><p>Connection failed.</p></div>';
+            }
+        }
+
+        function closePresViewer() {
+            document.getElementById('pres-viewer-modal').classList.remove('active');
+        }
+    </script>
+
+    <script>
+        // ... (existing scripts)
+
+        let compareList = [];
+
+        function toggleCompare(id) {
+            const index = compareList.indexOf(id);
+            if (index > -1) {
+                compareList.splice(index, 1);
+            } else {
+                if (compareList.length >= 3) {
+                    showToast('You can compare up to 3 specialists', 'info');
+                    return;
+                }
+                compareList.push(id);
+            }
+            updateCompareBar();
+        }
+
+        function updateCompareBar() {
+            const bar = document.getElementById('compare-bar');
+            const items = document.getElementById('compare-items');
+            
+            if (compareList.length > 0) {
+                bar.style.display = 'flex';
+                items.innerHTML = compareList.map(id => {
+                    const doc = allDoctors.find(d => d.id === id);
+                    return `<div style="font-size: 1.5rem; background: #f1f5f9; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid var(--primary);">${doc.icon}</div>`;
+                }).join('');
+            } else {
+                bar.style.display = 'none';
+            }
+        }
+
+        function clearCompare() {
+            compareList = [];
+            updateCompareBar();
+        }
+
+        function showComparison() {
+            if (compareList.length < 2) {
+                showToast('Select at least 2 specialists to compare', 'info');
+                return;
+            }
+            
+            const modal = document.getElementById('compare-modal');
+            const grid = document.getElementById('compare-grid');
+            modal.classList.add('active');
+            
+            const docs = compareList.map(id => allDoctors.find(d => d.id === id));
+            
+            grid.style.gridTemplateColumns = `repeat(${docs.length}, 1fr)`;
+            grid.innerHTML = docs.map(doc => `
+                <div style="border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; background: white;">
+                    <div style="height: 120px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 4rem;">
+                        ${doc.icon}
+                    </div>
+                    <div style="padding: 20px;">
+                        <div class="product-tag" style="margin-bottom: 10px;">${doc.specialty}</div>
+                        <h3 style="margin-bottom: 15px;">${doc.name}</h3>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <div style="font-size: 0.75rem; color: var(--text-light); text-transform: uppercase; font-weight: 700; margin-bottom: 5px;">Rating</div>
+                            <div style="color: var(--warning); font-weight: 700;"><i class="fas fa-star"></i> ${doc.rating || '4.8'} (${doc.reviews || 0} reviews)</div>
+                        </div>
+
+                        <div style="margin-bottom: 20px;">
+                            <div style="font-size: 0.75rem; color: var(--text-light); text-transform: uppercase; font-weight: 700; margin-bottom: 5px;">Experience</div>
+                            <div style="font-size: 0.9rem;">${doc.experience.substring(0, 50)}...</div>
+                        </div>
+
+                        <div style="margin-bottom: 25px;">
+                            <div style="font-size: 0.75rem; color: var(--text-light); text-transform: uppercase; font-weight: 700; margin-bottom: 5px;">Consultation Fee</div>
+                            <div style="font-size: 1.2rem; font-weight: 700; color: var(--primary);">${doc.price}</div>
+                        </div>
+
+                        <button class="btn btn-primary" style="width: 100%;" onclick="closeCompareModal(); startBooking('${doc.id}', '${doc.name}')">Choose Specialist</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+    <!-- Smart Triage Button -->
+    <div id="triage-btn" onclick="openTriageModal()" style="position: fixed; bottom: 120px; right: 30px; width: 70px; height: 70px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; box-shadow: 0 8px 32px rgba(37, 99, 235, 0.4); cursor: pointer; z-index: 9999; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+        <i class="fas fa-brain"></i>
+        <div class="emergency-tooltip">Smart Symptom Checker</div>
+    </div>
+
+    <!-- Visit Us Section -->
+    <section id="location" style="padding: 100px 0; background: #f8fafc;">
+        <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 40px;">
+            <div style="text-align: center; margin-bottom: 60px;">
+                <div class="product-tag" style="margin-bottom: 15px; display: inline-block;">Visit Us</div>
+                <h2 style="font-size: 2.5rem; color: #1e1b4b; margin-bottom: 20px;">Our Hospital Location</h2>
+                <p style="color: #64748b; font-size: 1.1rem; max-width: 600px; margin: 0 auto;">Conveniently located in the heart of Tirupati to provide you with world-class healthcare services.</p>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 350px; gap: 40px; background: white; border-radius: 30px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.05); border: 1px solid var(--border-color);">
+                <div style="height: 500px; width: 100%;">
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3877.3!2d79.412!3d13.623!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4d4b3e3e3e3e3e%3A0x3a4d4b3e3e3e3e3e!2sMallagunta%20Street%2C%20Tirupati!5e0!3m2!1sen!2sin!4v1620000000000!5m2!1sen!2sin" 
+                        width="100%" 
+                        height="100%" 
+                        style="border:0;" 
+                        allowfullscreen="" 
+                        loading="lazy">
+                    </iframe>
+                </div>
+                
+                <div style="padding: 40px; display: flex; flex-direction: column; gap: 24px; background: linear-gradient(135deg, #ffffff, #f8fafc);">
+                    <div>
+                        <h3 style="color: var(--primary); font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-map-marker-alt"></i> Address</h3>
+                        <p style="font-size: 0.95rem; color: #1e293b; line-height: 1.6; font-weight: 600;">
+                            Mallagunta Street,<br>
+                            Opposite Red Cherry School,<br>
+                            Tirupati, Andhra Pradesh
+                        </p>
+                    </div>
+                    
+                    <div>
+                        <h3 style="color: var(--primary); font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-phone-alt"></i> Contact</h3>
+                        <p style="font-size: 1rem; color: #1e293b; font-weight: 700;">+91 94405 11011</p>
+                        <p style="font-size: 0.8rem; color: #64748b;">Available 24/7 for Emergencies</p>
+                    </div>
+                    
+                    <div>
+                        <h3 style="color: var(--primary); font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-clock"></i> Working Hours</h3>
+                        <div style="font-size: 0.9rem; color: #1e293b;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;"><span>Mon - Sat:</span><span>08:00 AM - 10:00 PM</span></div>
+                            <div style="display: flex; justify-content: space-between;"><span>Sunday:</span><span>09:00 AM - 02:00 PM</span></div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary" style="margin-top: 10px; height: 50px;" onclick="window.open('https://www.google.com/maps/search/Mallagunta+Street+Tirupati+opposite+Red+Cherry+School')">Get Directions</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Triage Modal -->
+    <div id="triage-modal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 500px;">
+            <button class="modal-close" onclick="closeTriageModal()">&times;</button>
+            <div class="modal-header">
+                <h2><i class="fas fa-robot" style="color: var(--primary);"></i> AI Symptom Checker</h2>
+                <p>Describe your symptoms for instant guidance</p>
+            </div>
+            <div id="triage-form-area">
+                <div class="form-group">
+                    <label>How are you feeling?</label>
+                    <textarea id="triage-symptoms" class="form-control" rows="4" placeholder="e.g. I have a persistent headache and feel dizzy..."></textarea>
+                </div>
+                <button class="btn-primary" onclick="runTriage()" style="width: 100%;">Analyze Symptoms</button>
+            </div>
+            <div id="triage-result-area" style="display: none; padding: 20px; border-radius: 15px; margin-top: 20px;">
+                <div id="triage-urgency-badge" style="display: inline-block; padding: 4px 12px; border-radius: 50px; font-size: 0.8rem; font-weight: 700; margin-bottom: 15px;"></div>
+                <h3 id="triage-dept-title" style="margin-bottom: 10px;"></h3>
+                <p id="triage-advice" style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 20px;"></p>
+                <div id="triage-specialist-suggestion" style="background: white; padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); display: none;">
+                    <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 5px;">Suggested Specialist:</p>
+                    <strong id="triage-doctor-name"></strong>
+                </div>
+                <button class="btn-outline" onclick="resetTriage()" style="width: 100%; margin-top: 20px;">Start Over</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openTriageModal() {
+            document.getElementById('triage-modal').classList.add('active');
+        }
+        function closeTriageModal() {
+            document.getElementById('triage-modal').classList.remove('active');
+        }
+        function resetTriage() {
+            document.getElementById('triage-form-area').style.display = 'block';
+            document.getElementById('triage-result-area').style.display = 'none';
+            document.getElementById('triage-symptoms').value = '';
+        }
+        async function runTriage() {
+            const symptoms = document.getElementById('triage-symptoms').value;
+            if (!symptoms) {
+                showToast('Please describe your symptoms', 'error');
+                return;
+            }
+            
+            const btn = event.target;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/clinical/triage', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ symptoms })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    const result = data.result;
+                    const resultArea = document.getElementById('triage-result-area');
+                    const formArea = document.getElementById('triage-form-area');
+                    const badge = document.getElementById('triage-urgency-badge');
+                    
+                    formArea.style.display = 'none';
+                    resultArea.style.display = 'block';
+                    
+                    // Style based on urgency
+                    if (result.urgency === 'High') {
+                        resultArea.style.background = '#fef2f2';
+                        badge.style.background = '#ef4444';
+                        badge.style.color = 'white';
+                        badge.innerText = 'High Urgency';
+                    } else if (result.urgency === 'Moderate') {
+                        resultArea.style.background = '#fff7ed';
+                        badge.style.background = '#f59e0b';
+                        badge.style.color = 'white';
+                        badge.innerText = 'Moderate Urgency';
+                    } else {
+                        resultArea.style.background = '#f0fdf4';
+                        badge.style.background = '#10b981';
+                        badge.style.color = 'white';
+                        badge.innerText = 'Normal Urgency';
+                    }
+                    
+                    document.getElementById('triage-dept-title').innerText = result.department;
+                    document.getElementById('triage-advice').innerText = result.advice;
+                    
+                    const specDiv = document.getElementById('triage-specialist-suggestion');
+                    if (result.specialist_suggested) {
+                        specDiv.style.display = 'block';
+                        document.getElementById('triage-doctor-name').innerText = result.specialist_suggested;
+                    } else {
+                        specDiv.style.display = 'none';
+                    }
+                }
+            } catch (e) {
+                showToast('AI Triage failed. Please try again.', 'error');
+            } finally {
+                btn.innerHTML = 'Analyze Symptoms';
+                btn.disabled = false;
+            }
+        }
+    </script>
+    <!-- Prescription View Modal -->
+    <div id="pres-view-modal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 500px; padding: 40px; border-radius: 30px;">
+            <button class="modal-close" onclick="closePresViewModal()">&times;</button>
+            <div style="text-align: center; margin-bottom: 30px;">
+                <div style="font-size: 3rem; color: var(--primary); margin-bottom: 15px;"><i class="fas fa-file-invoice"></i></div>
+                <h2 style="font-size: 1.5rem; color: #1e1b4b;">Digital Prescription</h2>
+                <p style="color: var(--text-light); font-size: 0.85rem;">MediBook Hospital — Digital Clinical Record</p>
+            </div>
+            
+            <div id="pres-view-content" style="background: #f8fafc; padding: 25px; border-radius: 20px; border: 1px solid var(--border-color);">
+                <!-- Content -->
+            </div>
+            
+            <button class="btn btn-primary" style="width: 100%; margin-top: 25px;" onclick="downloadPrescription('pres-view-content', 'medibook_prescription.pdf')">
+                <i class="fas fa-download"></i> Download PDF
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function downloadPrescription(elementId, filename) {
+            const element = document.getElementById(elementId);
+            const opt = {
+                margin:       10,
+                filename:     filename,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            const btn = event.currentTarget;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            btn.disabled = true;
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }).catch(err => {
+                console.error('PDF Error:', err);
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+                alert('Download failed. Try printing instead.');
+            });
+        }
+
+        async function viewPrescription(aptId) {
+            const modal = document.getElementById('pres-view-modal');
+            const content = document.getElementById('pres-view-content');
+            modal.classList.add('active');
+            content.innerHTML = '<div style="text-align:center; padding:20px;"><i class="fas fa-spinner fa-spin"></i> Retrieving medical data...</div>';
+            
+            try {
+                const res = await fetch(`/api/prescriptions/${aptId}`);
+                const data = await res.json();
+                
+                if (data.success && data.prescription) {
+                    const p = data.prescription;
+                    content.innerHTML = `
+                        <div style="margin-bottom: 20px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 15px;">
+                            <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-light); margin-bottom: 5px;">Specialist</div>
+                            <div style="font-weight: 800; color: var(--primary);">${p.doctor_name}</div>
+                        </div>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-light); margin-bottom: 10px;">Medications</div>
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                ${p.medications.map(m => `
+                                    <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0;">
+                                        <div>
+                                            <div style="font-weight: 700; font-size: 0.9rem;">${m.name}</div>
+                                            <div style="font-size: 0.75rem; color: var(--text-light);">${m.frequency}</div>
+                                        </div>
+                                        <div style="font-weight: 800; font-size: 0.85rem; color: var(--success);">${m.dosage}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-light); margin-bottom: 8px;">Clinical Notes</div>
+                            <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; font-style: italic;">"${p.notes || 'No additional notes.'}"</p>
+                        </div>
+                        
+                        <div style="margin-top: 20px; font-size: 0.65rem; color: var(--text-light); text-align: center;">
+                            Issued on: ${new Date(p.issued_at).toLocaleString()} &bull; ID: ${p.id}
+                        </div>
+                    `;
+                } else {
+                    content.innerHTML = '<div style="text-align:center; padding:20px; color:var(--error);">Prescription not found in digital archive.</div>';
+                }
+            } catch (e) {
+                content.innerHTML = '<div style="text-align:center; padding:20px; color:var(--error);">Failed to sync medical records.</div>';
+            }
+        }
+        function closePresViewModal() {
+            document.getElementById('pres-view-modal').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
+
+
+
